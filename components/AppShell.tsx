@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import React, { useEffect, useState } from "react";
 import LoginView from "./LoginView";
+import SecurityGuard from "./SecurityGuard";
 import type { SessionStage, UserProfile } from "./types";
 
 // Dynamically load protected views so unauthenticated visitors never download chat code upfront
@@ -63,42 +64,64 @@ export default function AppShell() {
     handleClear();
   };
 
-  if (loading) {
+  const handleTamperDetected = async () => {
+    if (stage === "chat") {
+      try {
+        await fetch("/api/auth/lock", {
+          method: "POST",
+          headers: { "X-CSRF-Token": csrfToken },
+          credentials: "same-origin",
+        });
+      } catch {}
+      setStage("locked");
+    }
+  };
+
+  const renderContent = () => {
+    if (loading) {
+      return (
+        <div className="flex h-[100dvh] items-center justify-center bg-[#0d0d0f] text-gray-500 text-sm">
+          Loading...
+        </div>
+      );
+    }
+
+    if (!stage || !profile) {
+      return <LoginView onAuthenticated={handleStateUpdate} />;
+    }
+
+    if (stage === "2fa") {
+      return <ThemeGateView csrfToken={csrfToken} onStageChange={handleStateUpdate} />;
+    }
+
+    if (stage === "decoy") {
+      return (
+        <DecoyView
+          csrfToken={csrfToken}
+          onUnlock={handleStateUpdate}
+          onSignOut={() => void handleDecoySignOut()}
+        />
+      );
+    }
+
+    if (stage === "locked") {
+      return <LockView csrfToken={csrfToken} onUnlock={handleStateUpdate} />;
+    }
+
     return (
-      <div className="flex h-[100dvh] items-center justify-center bg-[#0d0d0f] text-gray-500 text-sm">
-        Loading...
-      </div>
-    );
-  }
-
-  if (!stage || !profile) {
-    return <LoginView onAuthenticated={handleStateUpdate} />;
-  }
-
-  if (stage === "2fa") {
-    return <ThemeGateView csrfToken={csrfToken} onStageChange={handleStateUpdate} />;
-  }
-
-  if (stage === "decoy") {
-    return (
-      <DecoyView
+      <ChatView
         csrfToken={csrfToken}
-        onUnlock={handleStateUpdate}
-        onSignOut={() => void handleDecoySignOut()}
+        profile={profile}
+        onLocked={() => setStage("locked")}
+        onLoggedOut={handleClear}
       />
     );
-  }
-
-  if (stage === "locked") {
-    return <LockView csrfToken={csrfToken} onUnlock={handleStateUpdate} />;
-  }
+  };
 
   return (
-    <ChatView
-      csrfToken={csrfToken}
-      profile={profile}
-      onLocked={() => setStage("locked")}
-      onLoggedOut={handleClear}
-    />
+    <>
+      <SecurityGuard onTamperDetected={handleTamperDetected} />
+      {renderContent()}
+    </>
   );
 }
