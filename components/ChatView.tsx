@@ -714,7 +714,8 @@ export default function ChatView({ csrfToken, profile, onLocked, onLoggedOut }: 
         setMessages((prev) => (prev.some((m) => m.id === data.message!.id) ? prev : [...prev, data.message!]));
       }
     } else {
-      showToast("Error", "Message could not be sent.");
+      const err = (await res.json().catch(() => ({}))) as { error?: string };
+      showToast("Error", err.error || "Message could not be sent.");
     }
   };
 

@@ -64,7 +64,8 @@ export const DEFAULT_USERS: ServerUserConfig[] = [
     partnerInitials: "I",
     lockOnHide: false,
     canSeePartnerMeta: true,
-    isAdmin: true
+    isAdmin: true,
+    countdownTarget: "2026-11-04T00:00:00"
   },
   {
     id: "user2",
@@ -162,7 +163,7 @@ export async function syncUsersFromDb(): Promise<Map<string, ServerUserConfig>> 
           isDisguised: doc.isDisguised,
           displayName: doc.displayName,
           partnerInitials: doc.partnerInitials,
-          countdownTarget: doc.countdownTarget,
+          countdownTarget: doc.countdownTarget || (doc.id === "c" || doc.id === "i" ? "2026-11-04T00:00:00" : undefined),
           canSeePartnerMeta: doc.canSeePartnerMeta,
           alertOnOnline: doc.alertOnOnline,
           alertLabel: doc.alertLabel,
@@ -172,6 +173,11 @@ export async function syncUsersFromDb(): Promise<Map<string, ServerUserConfig>> 
         });
       }
       cachedUsers = map;
+      // Ensure couple c and i have countdownTarget in Mongo
+      await col.updateMany(
+        { id: { $in: ["c", "i"] }, countdownTarget: { $in: [null as any, "", undefined] } },
+        { $set: { countdownTarget: "2026-11-04T00:00:00" } }
+      ).catch(() => {});
     }
     mongoSyncedAt = Date.now();
   } catch {
@@ -228,7 +234,7 @@ export function getClientSafeProfile(user: ServerUserConfig) {
     isDisguised: Boolean(user.isDisguised),
     lockOnHide: Boolean(user.lockOnHide),
     canSeePartnerMeta: Boolean(user.canSeePartnerMeta),
-    countdownTarget: user.countdownTarget || null,
+    countdownTarget: user.countdownTarget || (user.id === "c" || user.id === "i" ? "2026-11-04T00:00:00" : null),
   };
 }
 
