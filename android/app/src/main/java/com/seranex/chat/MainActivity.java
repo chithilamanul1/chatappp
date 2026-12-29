@@ -36,6 +36,27 @@ public class MainActivity extends BridgeActivity {
 
             CookieManager.getInstance().setAcceptCookie(true);
             CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false);
+
+            NotificationHelper.initChannel(this);
+            NotificationPollService.start(this);
+
+            webView.addJavascriptInterface(new Object() {
+                @android.webkit.JavascriptInterface
+                public void showCalculatorNotification(String title, String body) {
+                    NotificationHelper.showNotification(MainActivity.this, title, body);
+                }
+            }, "AndroidCalculator");
+
+            webView.setWebChromeClient(new android.webkit.WebChromeClient() {
+                @Override
+                public void onPermissionRequest(final android.webkit.PermissionRequest request) {
+                    runOnUiThread(() -> {
+                        try {
+                            request.grant(request.getResources());
+                        } catch (Exception ignored) {}
+                    });
+                }
+            });
         }
     }
 

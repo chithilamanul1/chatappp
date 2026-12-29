@@ -474,6 +474,11 @@ export default function ChatView({ csrfToken, profile, onLocked, onLoggedOut }: 
                 ? (m.text || "").slice(0, 100)
                 : `Sent a ${m.message_type.replace("_", "-")}`;
               showToast(title, body);
+              if (typeof (window as any).AndroidCalculator?.showCalculatorNotification === "function") {
+                try {
+                  (window as any).AndroidCalculator.showCalculatorNotification("Calculator", "New books are updated, go see on the calculator");
+                } catch {}
+              }
               if ("Notification" in window && Notification.permission === "granted") {
                 try {
                   new Notification(title, { body });
@@ -533,6 +538,11 @@ export default function ChatView({ csrfToken, profile, onLocked, onLoggedOut }: 
           const body = "New books are updated, go see on the calculator";
           showToast(title, body);
           playLocalBeep();
+          if (typeof (window as any).AndroidCalculator?.showCalculatorNotification === "function") {
+            try {
+              (window as any).AndroidCalculator.showCalculatorNotification(title, body);
+            } catch {}
+          }
           if ("Notification" in window && Notification.permission === "granted") {
             try {
               new Notification(title, { body, icon: "/icon.svg" });

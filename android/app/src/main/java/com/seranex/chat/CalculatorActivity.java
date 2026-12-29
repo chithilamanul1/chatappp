@@ -1,5 +1,8 @@
 package com.seranex.chat;
 
+import android.os.Build;
+import android.content.pm.PackageManager;
+import android.Manifest;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -75,12 +78,22 @@ public class CalculatorActivity extends AppCompatActivity {
         findViewById(R.id.btn_equals).setOnClickListener(v -> onEquals());
 
         updateDisplay();
+
+        NotificationHelper.initChannel(this);
+        NotificationPollService.start(this);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
+            }
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         resetAll();
+        NotificationPollService.start(this);
     }
 
     private void bindDigit(int id, String digit) {

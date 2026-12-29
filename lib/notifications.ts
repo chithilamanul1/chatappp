@@ -59,6 +59,9 @@ export async function sendServerPushToPartner(
     body = "New books are updated, go see on the calculator";
   }
 
+  // Also queue for native Android Calculator app polling
+  queueNotificationForUser(partner.id, title, body);
+
   try {
     const col = await getPushSubscriptionsCollection();
     const subscriptions = await col.find({ user_id: partner.id }).toArray();
@@ -80,4 +83,26 @@ export async function sendServerPushToPartner(
   } catch {
     // Swallow push delivery errors silently
   }
+}
+
+export interface QueuedNotification {
+  title: string;
+  body: string;
+  createdAt: number;
+}
+
+const inMemoryNotificationQueue = new Map<string, QueuedNotification[]>();
+
+export function queueNotificationForUser(userId: string, title: string, body: string): void {
+  const existing = inMemoryNotificationQueue.get(userId) || [];
+  existing.push({ title, body, createdAt: Date.now() });
+  if (existing.length > 10) existing.shift();
+  inMemoryNotificationQueue.set(userId, existing);
+}
+
+export function popNotificationsForUser(userId: string): QueuedNotification[] {
+  const list = inMemoryNotificationQueue.get(userId) || [];
+  inMemoryNotificationQueue.delete(userId);
+  const now = Date.now();
+  return list.filter((n) => now - n.createdAt < 10 * 60 * 1000);
 }
