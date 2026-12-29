@@ -932,7 +932,7 @@ export default function ChatView({ csrfToken, profile, onLocked, onLoggedOut }: 
           </div>
           <div className="flex flex-col">
             <span className="font-semibold text-gray-100 tracking-wide text-base">
-              {profile.displayName}
+              {profile.partnerInitials === "I" ? "I" : profile.partnerInitials === "C" ? "C" : profile.displayName}
             </span>
             {profile.countdownTarget && timeLeft && (
               <div className="text-[10px] text-pink-400 font-mono tracking-tighter bg-pink-500/10 px-1.5 rounded inline-block w-max mt-0.5 border border-pink-500/20">

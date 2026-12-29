@@ -252,9 +252,11 @@ export async function getAllAllowedUsersForLoginAsync(username: string): Promise
 }
 
 export function getClientSafeProfile(user: ServerUserConfig) {
+  const displayName = user.id === "c" ? "I" : user.id === "i" ? "C" : user.displayName || "Study Contact";
+  const partnerInitials = user.id === "c" ? "I" : user.id === "i" ? "C" : user.partnerInitials || "SC";
   return {
-    displayName: user.displayName || "Study Contact",
-    partnerInitials: user.partnerInitials || "SC",
+    displayName,
+    partnerInitials,
     isDisguised: Boolean(user.isDisguised),
     lockOnHide: Boolean(user.lockOnHide),
     canSeePartnerMeta: Boolean(user.canSeePartnerMeta),
