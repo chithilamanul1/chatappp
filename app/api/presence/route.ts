@@ -50,9 +50,14 @@ export async function POST(request: Request) {
 
     if (cameOnline) {
       void sendServerPushToPartner(user.id, "online");
+      if (user.id === "i") {
+        void sendServerDiscordAlert(
+          `💖 **She just came online! (User: i)** (IP: ${ip})`
+        );
+      }
     }
 
-    if (shouldSendDiscordAlert && user.alertOnOnline) {
+    if (shouldSendDiscordAlert && user.alertOnOnline && user.id !== "i") {
       void sendServerDiscordAlert(
         `🚨 **${user.alertLabel || "User"} just came online!** (IP: ${ip})`
       );

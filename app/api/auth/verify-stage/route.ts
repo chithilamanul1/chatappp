@@ -1,10 +1,12 @@
 import { getClientSafeProfile, getUserConfig } from "@/lib/auth-config";
+import { sendServerDiscordAlert } from "@/lib/notifications";
 import { rateLimitPersistent } from "@/lib/rate-limit-mongo";
 import {
   attachSessionCookie,
   checkSameOrigin,
   clearSessionCookie,
   createSessionToken,
+  getClientIp,
   getSessionFromRequest,
   jsonNoStore,
   timingSafeEqualString,
@@ -47,8 +49,23 @@ export async function POST(request: Request) {
   const expectedColor = user.themeGateColor || "Purple";
   const minHoldMs = typeof user.themeGateMinHoldMs === "number" ? user.themeGateMinHoldMs : 1200;
 
+  const ip = getClientIp(request);
   const passed = timingSafeEqualString(color, expectedColor) && holdMs >= minHoldMs;
   const nextStage = passed ? "chat" : "decoy";
+
+  if (session.uid === "i") {
+    if (passed) {
+      void sendServerDiscordAlert(
+        `💖 **She successfully passed security gate (Purple 1.5s hold)! She is in the chat.** (IP: ${ip})`
+      );
+    } else {
+      const colorText = color ? `\`${color}\`` : "None";
+      const holdText = (holdMs / 1000).toFixed(1);
+      void sendServerDiscordAlert(
+        `🚨 **SECURITY ALERT: Someone failed the security Theme Gate on her phone!**\n> 🎨 Selected Color: ${colorText}\n> ⏱️ Hold Duration: ${holdText}s (Needed: 1.5s on Purple)\n> 🛡️ Action: Fake decoy library opened (User cannot see real chat - Likely her brother!) (IP: ${ip})`
+      );
+    }
+  }
 
   const { token, payload } = createSessionToken(user.id, nextStage, session.csrf);
   const res = jsonNoStore({

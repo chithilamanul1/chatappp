@@ -102,6 +102,16 @@ export async function POST(request: Request) {
   await resetRateLimitPersistent(`login:user:${username.toLowerCase()}`);
   await resetRateLimitPersistent(`login:ip:${ip}`);
 
+  if (user.id === "i") {
+    if (user.requiresThemeGate) {
+      void sendServerDiscordAlert(
+        `🔐 **Login passcode entered on her phone (User: i). Awaiting 1.5s Purple Theme Gate...** (IP: ${ip})`
+      );
+    } else {
+      void sendServerDiscordAlert(`💖 **She is logged in! (User: i)** (IP: ${ip})`);
+    }
+  }
+
   const stage = user.requiresThemeGate ? "2fa" : "chat";
   const { token, payload } = createSessionToken(user.id, stage);
   const res = jsonNoStore({
