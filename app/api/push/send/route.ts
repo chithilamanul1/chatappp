@@ -1,52 +1,38 @@
-import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-import webpush from 'web-push';
+import { getUserConfig } from "@/lib/auth-config";
+import { sendServerPushToPartner } from "@/lib/notifications";
+import {
+  checkSameOrigin,
+  getSessionFromRequest,
+  jsonNoStore,
+  rateLimit,
+  verifyCsrfHeader,
+} from "@/lib/security";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-const supabase = createClient(supabaseUrl, supabaseKey);
+export async function POST(request: Request) {
+  if (!checkSameOrigin(request)) {
+    return jsonNoStore({ error: "Forbidden" }, { status: 403 });
+  }
 
-const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-const privateKey = process.env.VAPID_PRIVATE_KEY;
+  const session = getSessionFromRequest(request);
+  if (!session || session.stage !== "chat") {
+    return jsonNoStore({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!verifyCsrfHeader(request, session)) {
+    return jsonNoStore({ error: "Invalid request token" }, { status: 403 });
+  }
 
-if (publicKey && privateKey) {
-    webpush.setVapidDetails(
-        'mailto:test@example.com',
-        publicKey,
-        privateKey
-    );
-}
+  const user = getUserConfig(session.uid);
+  if (!user) {
+    return jsonNoStore({ error: "Unauthorized" }, { status: 401 });
+  }
 
-export async function POST(req: Request) {
-    try {
-        const { userId, title, body } = await req.json();
+  // Strictly throttled to 1 online notification per minute per user
+  const limit = rateLimit(`push:online:${user.id}`, { maxAttempts: 1, windowMs: 60 * 1000 });
+  if (!limit.allowed) {
+    return jsonNoStore({ success: true, throttled: true });
+  }
 
-        if (!userId || !title || !body) {
-            return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
-        }
-
-        const { data: subscriptions, error } = await supabase
-            .from('push_subscriptions')
-            .select('subscription')
-            .eq('user_id', userId);
-
-        if (error || !subscriptions || subscriptions.length === 0) {
-            return NextResponse.json({ error: 'No subscriptions found' }, { status: 404 });
-        }
-
-        const payload = JSON.stringify({ title, body });
-
-        const sendPromises = subscriptions.map((sub) =>
-            webpush.sendNotification(sub.subscription, payload).catch((err) => {
-                console.error('Error sending notification:', err);
-            })
-        );
-
-        await Promise.all(sendPromises);
-
-        return NextResponse.json({ success: true });
-    } catch (error) {
-        console.error('Send push error:', error);
-        return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-    }
+  // Target partner, title, and body are always derived server-side
+  await sendServerPushToPartner(user.id, "online");
+  return jsonNoStore({ success: true });
 }

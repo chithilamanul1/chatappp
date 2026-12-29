@@ -1,34 +1,77 @@
-import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { getUserConfig } from "@/lib/auth-config";
+import { getPushSubscriptionsCollection } from "@/lib/mongodb";
+import {
+  checkSameOrigin,
+  getSessionFromRequest,
+  isAllowedPushEndpoint,
+  jsonNoStore,
+  rateLimit,
+  verifyCsrfHeader,
+} from "@/lib/security";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-const supabase = createClient(supabaseUrl, supabaseKey);
+export async function POST(request: Request) {
+  if (!checkSameOrigin(request)) {
+    return jsonNoStore({ error: "Forbidden" }, { status: 403 });
+  }
 
-export async function POST(req: Request) {
-    try {
-        const { subscription, userId } = await req.json();
+  const session = getSessionFromRequest(request);
+  if (!session || session.stage !== "chat") {
+    return jsonNoStore({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!verifyCsrfHeader(request, session)) {
+    return jsonNoStore({ error: "Invalid request token" }, { status: 403 });
+  }
 
-        if (!subscription || !userId) {
-            return NextResponse.json({ error: 'Missing subscription or userId' }, { status: 400 });
-        }
+  const user = getUserConfig(session.uid);
+  if (!user) {
+    return jsonNoStore({ error: "Unauthorized" }, { status: 401 });
+  }
 
-        // Delete any existing subscriptions for this user to avoid duplicates
-        await supabase.from('push_subscriptions').delete().eq('user_id', userId);
+  const limit = rateLimit(`push:sub:${user.id}`, { maxAttempts: 10, windowMs: 10 * 60 * 1000 });
+  if (!limit.allowed) {
+    return jsonNoStore({ error: "Rate limit exceeded" }, { status: 429 });
+  }
 
-        // Insert the new subscription
-        const { error } = await supabase
-            .from('push_subscriptions')
-            .insert({ user_id: userId, subscription: subscription });
+  let body: { subscription?: unknown };
+  try {
+    body = (await request.json()) as { subscription?: unknown };
+  } catch {
+    return jsonNoStore({ error: "Invalid request" }, { status: 400 });
+  }
 
-        if (error) {
-            console.error('Error saving subscription:', error);
-            return NextResponse.json({ error: 'Failed to save subscription' }, { status: 500 });
-        }
+  const sub = body.subscription as
+    | { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } }
+    | undefined;
 
-        return NextResponse.json({ success: true });
-    } catch (error) {
-        console.error('Subscription error:', error);
-        return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-    }
+  if (
+    !sub ||
+    typeof sub.endpoint !== "string" ||
+    !isAllowedPushEndpoint(sub.endpoint) ||
+    !sub.keys ||
+    typeof sub.keys.p256dh !== "string" ||
+    typeof sub.keys.auth !== "string"
+  ) {
+    return jsonNoStore({ error: "Invalid push subscription" }, { status: 400 });
+  }
+
+  const sanitizedSubscription = {
+    endpoint: sub.endpoint,
+    keys: {
+      p256dh: sub.keys.p256dh,
+      auth: sub.keys.auth,
+    },
+  };
+
+  try {
+    const col = await getPushSubscriptionsCollection();
+    await col.deleteMany({ user_id: user.id });
+    await col.insertOne({
+      user_id: user.id,
+      subscription: sanitizedSubscription,
+      created_at: new Date(),
+    });
+    return jsonNoStore({ success: true });
+  } catch {
+    return jsonNoStore({ error: "Service unavailable" }, { status: 503 });
+  }
 }

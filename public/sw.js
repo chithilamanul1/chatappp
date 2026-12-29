@@ -1,34 +1,37 @@
-self.addEventListener('push', function (event) {
-    if (event.data) {
-        const data = event.data.json();
-        const options = {
-            body: data.body,
-            icon: '/icon.svg',
-            badge: '/icon.svg',
-            vibrate: [100, 50, 100],
-            data: {
-                dateOfArrival: Date.now(),
-                primaryKey: '2'
-            }
-        };
-        event.waitUntil(self.registration.showNotification(data.title, options));
-    }
+self.addEventListener("push", function (event) {
+  if (!event.data) return;
+  let data = {};
+  try {
+    data = event.data.json() || {};
+  } catch {
+    data = { title: "Library Update", body: "New content is available." };
+  }
+
+  const title = typeof data.title === "string" ? data.title.slice(0, 80) : "Library Update";
+  const body = typeof data.body === "string" ? data.body.slice(0, 200) : "New content is available.";
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: "/icon.svg",
+      badge: "/icon.svg",
+      vibrate: [100, 50, 100],
+      data: { url: "/" },
+    })
+  );
 });
 
-self.addEventListener('notificationclick', function (event) {
-    event.notification.close();
-    event.waitUntil(
-        clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clientList) {
-            if (clientList.length > 0) {
-                let client = clientList[0];
-                for (let i = 0; i < clientList.length; i++) {
-                    if (clientList[i].focused) {
-                        client = clientList[i];
-                    }
-                }
-                return client.focus();
-            }
-            return clients.openWindow('/');
-        })
-    );
+self.addEventListener("notificationclick", function (event) {
+  event.notification.close();
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (clientList) {
+      for (let i = 0; i < clientList.length; i++) {
+        const client = clientList[i];
+        if (client.url.startsWith(self.location.origin) && "focus" in client) {
+          return client.focus();
+        }
+      }
+      return clients.openWindow("/");
+    })
+  );
 });

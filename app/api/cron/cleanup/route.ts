@@ -1,31 +1,39 @@
-import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { deleteStorageFilesForMessages } from "@/lib/messages-helper";
+import { getMessagesCollection } from "@/lib/mongodb";
+import { jsonNoStore, timingSafeEqualString } from "@/lib/security";
 
-// Initialize inside the function to avoid build errors if env vars are missing
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://dummy.supabase.co',
-    process.env.SUPABASE_SERVICE_ROLE_KEY || 'dummy'
-  );
-
-  // Check authorization header to secure the cron endpoint
-  const authHeader = request.headers.get('authorization');
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return new Response('Unauthorized', { status: 401 });
+  const cronSecret = process.env.CRON_SECRET?.trim();
+  if (!cronSecret || cronSecret.length < 16) {
+    return jsonNoStore({ error: "Cron secret not configured" }, { status: 503 });
   }
 
-  const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+  const authHeader = request.headers.get("authorization") || "";
+  if (!timingSafeEqualString(authHeader, `Bearer ${cronSecret}`)) {
+    return jsonNoStore({ error: "Unauthorized" }, { status: 401 });
+  }
 
-  // 1. Delete rows from DB
-  const { data: expiredMessages } = await supabase
-    .from('messages')
-    .delete()
-    .lt('created_at', twoHoursAgo)
-    .select();
+  const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
 
-  // 2. Optional: Extract media URLs from expiredMessages and delete files from Supabase Storage bucket if needed.
+  try {
+    const col = await getMessagesCollection();
+    const expiredMessages = await col
+      .find(
+        { created_at: { $lt: twoHoursAgo } },
+        { projection: { _id: 1, message_type: 1, content: 1 } }
+      )
+      .toArray();
 
-  return NextResponse.json({ success: true, deletedCount: expiredMessages?.length || 0 });
+    if (expiredMessages.length > 0) {
+      await deleteStorageFilesForMessages(expiredMessages);
+      const ids = expiredMessages.map((m) => m._id).filter((id): id is NonNullable<typeof id> => Boolean(id));
+      await col.deleteMany({ _id: { $in: ids } });
+    }
+
+    return jsonNoStore({ success: true, deletedCount: expiredMessages.length });
+  } catch {
+    return jsonNoStore({ error: "Service unavailable" }, { status: 503 });
+  }
 }
