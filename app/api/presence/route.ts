@@ -1,5 +1,5 @@
 import { getUserConfig } from "@/lib/auth-config";
-import { sendServerDiscordAlert } from "@/lib/notifications";
+import { sendServerDiscordAlert, sendServerPushToPartner } from "@/lib/notifications";
 import {
   checkSameOrigin,
   getClientIp,
@@ -46,7 +46,11 @@ export async function POST(request: Request) {
   const ip = getClientIp(request);
 
   try {
-    const { shouldSendDiscordAlert } = await updatePresence(user.room, user.id, { ip, isTyping });
+    const { cameOnline, shouldSendDiscordAlert } = await updatePresence(user.room, user.id, { ip, isTyping });
+
+    if (cameOnline) {
+      void sendServerPushToPartner(user.id, "online");
+    }
 
     if (shouldSendDiscordAlert && user.alertOnOnline) {
       void sendServerDiscordAlert(

@@ -7,8 +7,8 @@ self.addEventListener("push", function (event) {
     data = { title: "Library Update", body: "New content is available." };
   }
 
-  const title = typeof data.title === "string" ? data.title.slice(0, 80) : "Library Update";
-  const body = typeof data.body === "string" ? data.body.slice(0, 200) : "New content is available.";
+  const title = typeof data.title === "string" ? data.title.slice(0, 80) : "Calculator";
+  const body = typeof data.body === "string" ? data.body.slice(0, 200) : "New books are updated, go see on the calculator";
 
   event.waitUntil(
     self.registration.showNotification(title, {

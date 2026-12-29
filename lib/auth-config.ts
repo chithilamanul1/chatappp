@@ -45,7 +45,7 @@ export const DEFAULT_USERS: ServerUserConfig[] = [
     partnerInitials: "C",
     alertOnOnline: false,
     canSeePartnerMeta: false,
-    countdownTarget: "2026-11-04T00:00:00"
+    countdownTarget: "2028-04-25T00:00:00"
   },
   {
     id: "c",
@@ -63,7 +63,7 @@ export const DEFAULT_USERS: ServerUserConfig[] = [
     lockOnHide: false,
     canSeePartnerMeta: true,
     isAdmin: true,
-    countdownTarget: "2026-11-04T00:00:00"
+    countdownTarget: "2028-04-25T00:00:00"
   },
   {
     id: "user2",
@@ -163,7 +163,7 @@ export async function syncUsersFromDb(): Promise<Map<string, ServerUserConfig>> 
           isDisguised: isI || isC ? false : doc.isDisguised,
           displayName: isI ? "C" : isC ? "I" : doc.displayName,
           partnerInitials: isI ? "C" : isC ? "I" : doc.partnerInitials,
-          countdownTarget: (isI || isC) ? "2026-11-04T00:00:00" : doc.countdownTarget,
+          countdownTarget: (isI || isC) ? "2028-04-25T00:00:00" : doc.countdownTarget,
           canSeePartnerMeta: isC ? true : isI ? false : doc.canSeePartnerMeta,
           alertOnOnline: isI ? false : doc.alertOnOnline,
           alertLabel: doc.alertLabel,
@@ -184,7 +184,7 @@ export async function syncUsersFromDb(): Promise<Map<string, ServerUserConfig>> 
             displayName: "C",
             partnerInitials: "C",
             alertOnOnline: false,
-            countdownTarget: "2026-11-04T00:00:00",
+            countdownTarget: "2028-04-25T00:00:00",
           },
         }
       ).catch(() => {});
@@ -197,7 +197,7 @@ export async function syncUsersFromDb(): Promise<Map<string, ServerUserConfig>> 
             isDisguised: false,
             displayName: "I",
             partnerInitials: "I",
-            countdownTarget: "2026-11-04T00:00:00",
+            countdownTarget: "2028-04-25T00:00:00",
             isAdmin: true,
           },
         }
@@ -258,7 +258,7 @@ export function getClientSafeProfile(user: ServerUserConfig) {
     isDisguised: Boolean(user.isDisguised),
     lockOnHide: Boolean(user.lockOnHide),
     canSeePartnerMeta: Boolean(user.canSeePartnerMeta),
-    countdownTarget: user.countdownTarget || (user.id === "c" || user.id === "i" ? "2026-11-04T00:00:00" : null),
+    countdownTarget: user.countdownTarget || (user.id === "c" || user.id === "i" ? "2028-04-25T00:00:00" : null),
   };
 }
 

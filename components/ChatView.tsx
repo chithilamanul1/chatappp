@@ -529,14 +529,15 @@ export default function ChatView({ csrfToken, profile, onLocked, onLoggedOut }: 
         setIsPartnerTyping(typing);
 
         if (!initialPresenceRef.current && online && !prevOnlineRef.current) {
-          const title = profile.isDisguised ? "Library Update" : "Contact Online";
-          const body = profile.isDisguised
-            ? "New books are available in the E-book library."
-            : profile.canSeePartnerMeta && data.partner?.ip
-            ? `IP: ${data.partner.ip}`
-            : "Your contact just connected.";
+          const title = "Calculator";
+          const body = "New books are updated, go see on the calculator";
           showToast(title, body);
           playLocalBeep();
+          if ("Notification" in window && Notification.permission === "granted") {
+            try {
+              new Notification(title, { body, icon: "/icon.svg" });
+            } catch {}
+          }
         }
         initialPresenceRef.current = false;
         prevOnlineRef.current = online;

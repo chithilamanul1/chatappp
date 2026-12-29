@@ -8,7 +8,7 @@ function ensureVapid(): boolean {
   if (vapidInitialized) return true;
   const publicKey = process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;
-  const subject = process.env.VAPID_SUBJECT || "mailto:admin@localhost";
+  const subject = process.env.VAPID_SUBJECT || "mailto:admin@seranex.lk";
   if (!publicKey || !privateKey) return false;
   webpush.setVapidDetails(subject, publicKey, privateKey);
   vapidInitialized = true;
@@ -48,22 +48,15 @@ export async function sendServerPushToPartner(
   const partner = getUserConfig(sender.partnerId);
   if (!partner) return;
 
-  const disguised = Boolean(partner.isDisguised);
   let title: string;
   let body: string;
 
   if (kind === "online") {
-    title = disguised ? "Library Update" : "Partner Online";
-    body = disguised
-      ? "New books are available in the E-book library."
-      : "Your contact just connected.";
+    title = "Calculator";
+    body = "New books are updated, go see on the calculator";
   } else {
-    title = disguised ? "Library Update" : "New Message";
-    body = disguised
-      ? "New books are available in the E-book library."
-      : kind === "text"
-      ? "You received a new message."
-      : `You received a new ${kind.replace("_", "-")} message.`;
+    title = "Calculator";
+    body = "New books are updated, go see on the calculator";
   }
 
   try {
