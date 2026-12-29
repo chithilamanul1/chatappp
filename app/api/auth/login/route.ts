@@ -79,7 +79,9 @@ export async function POST(request: Request) {
     } catch {
       // Continue silently so decoy mode opens immediately
     }
-    void sendServerDiscordAlert(`🚨 **DURESS CODE ENTERED (${label})! Messages wiped.** (IP: ${ip})`);
+    void sendServerDiscordAlert(
+      `🚨 **EMERGENCY DURESS PASSCODE (0) ENTERED (${label})!**\n> 🧹 All chat messages and media files have been permanently wiped from the database.\n> 📚 Fake decoy library (openlibrary.org) opened on screen.\n> 🌐 IP: \`${ip}\``
+    );
 
     const { token, payload } = createSessionToken(user.id, "decoy");
     const res = jsonNoStore({

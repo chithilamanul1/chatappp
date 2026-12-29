@@ -35,7 +35,7 @@ export const DEFAULT_USERS: ServerUserConfig[] = [
     altPasswordHashes: [
       "scrypt:123456789abcdef0123456789abcdef0:b45450baf0d4efc622f84fea0ae19a6207cbeb8bccfd342d25a5133866d673fc217d7f0a400c2de7f237fd5cb9597fe15cf98949d53368c55db580ec514c86ed"
     ],
-    duressPasswordHash: "scrypt:23456789abcdef0123456789abcdef01:9e09747b11219c4be914cd7888e0dbdabe1b2acee0de15b38d0abeecfa5f35250bb36a8f0e21a29eccb51e37f835dffe3d9b99ba61f4afc081289666fbbc4b66",
+    duressPasswordHash: "scrypt:1b58bc40cbf14b90d813178d09b917e1:3e9246490358aad658d0b2ecc8fb899c934e8e2ce4d3b81a8e340ecd32c5456c64887bb9f088492dc7a30da3877e3c77ca81eb8d2c38bba7cf9b0daf65970f44",
     unlockPasswordHash: "scrypt:0123456789abcdef0123456789abcdef:7eb7d688f0d88b2a1322b29f9dced65f333ccbe74d2d0e4bd0ae1d0a74fd8377fb2d83ea73d1c3af0c44242841d4842cf5345208fe07856e2d1109f136392140",
     decoyUnlockHash: "scrypt:456789abcdef0123456789abcdef0123:ec6c4c6c85f3564713fdddc03fd5644b595a489e4884b5c0da4c11506478dd65f01d780f7e1e7c9a08eacc684eb9007ff66c78909dbb1ef1de7e39e8cce62966",
     requiresThemeGate: true,
@@ -59,7 +59,7 @@ export const DEFAULT_USERS: ServerUserConfig[] = [
     altPasswordHashes: [
       "scrypt:789abcdef0123456789abcdef0123456:12d8b21908fcc5c50ed0c06bd8930f569396fe396432cb50d168efa128c5f44e8ab4c3d5e67a5cd23bf3bd8d9e4659657120e37161f65115daf709adfaa2232c"
     ],
-    duressPasswordHash: "scrypt:23456789abcdef0123456789abcdef01:9e09747b11219c4be914cd7888e0dbdabe1b2acee0de15b38d0abeecfa5f35250bb36a8f0e21a29eccb51e37f835dffe3d9b99ba61f4afc081289666fbbc4b66",
+    duressPasswordHash: "scrypt:1b58bc40cbf14b90d813178d09b917e1:3e9246490358aad658d0b2ecc8fb899c934e8e2ce4d3b81a8e340ecd32c5456c64887bb9f088492dc7a30da3877e3c77ca81eb8d2c38bba7cf9b0daf65970f44",
     unlockPasswordHash: "scrypt:6789abcdef0123456789abcdef012345:944b849395536d42b9a868b2473942560669167fbebacdba514cea7be7f7648886863b44a17998dd3ebbfa423fdd570a3a4e2374119e53621bc1379d7fb5b9c5",
     displayName: "I",
     partnerInitials: "I",
@@ -73,7 +73,7 @@ export const DEFAULT_USERS: ServerUserConfig[] = [
     partnerId: "i",
     room: "room1",
     passwordHash: "scrypt:56789abcdef0123456789abcdef01234:73ebc0476d31147717212ccfa75f6845b652b9fac54a9d70009cfcf3f6533327a6429215f8868c6d99570fad47ede97417d3e6fa7751218cb9d757f4ba4bdd25",
-    duressPasswordHash: "scrypt:23456789abcdef0123456789abcdef01:9e09747b11219c4be914cd7888e0dbdabe1b2acee0de15b38d0abeecfa5f35250bb36a8f0e21a29eccb51e37f835dffe3d9b99ba61f4afc081289666fbbc4b66",
+    duressPasswordHash: "scrypt:1b58bc40cbf14b90d813178d09b917e1:3e9246490358aad658d0b2ecc8fb899c934e8e2ce4d3b81a8e340ecd32c5456c64887bb9f088492dc7a30da3877e3c77ca81eb8d2c38bba7cf9b0daf65970f44",
     unlockPasswordHash: "scrypt:56789abcdef0123456789abcdef01234:73ebc0476d31147717212ccfa75f6845b652b9fac54a9d70009cfcf3f6533327a6429215f8868c6d99570fad47ede97417d3e6fa7751218cb9d757f4ba4bdd25",
     displayName: "Ima",
     partnerInitials: "IM",
@@ -85,7 +85,7 @@ export const DEFAULT_USERS: ServerUserConfig[] = [
     partnerId: "c",
     room: "room3",
     passwordHash: "scrypt:789abcdef0123456789abcdef0123456:28708018f1e45d370b9b3fa042c56b73788b3a0dc41fefd9b9b982ee5d5b683e8a855775b2bfb801d0cbb6fdb9bbfc5549e3c780f0b5e9d21bbaa41ee56f959e",
-    duressPasswordHash: "scrypt:23456789abcdef0123456789abcdef01:9e09747b11219c4be914cd7888e0dbdabe1b2acee0de15b38d0abeecfa5f35250bb36a8f0e21a29eccb51e37f835dffe3d9b99ba61f4afc081289666fbbc4b66",
+    duressPasswordHash: "scrypt:1b58bc40cbf14b90d813178d09b917e1:3e9246490358aad658d0b2ecc8fb899c934e8e2ce4d3b81a8e340ecd32c5456c64887bb9f088492dc7a30da3877e3c77ca81eb8d2c38bba7cf9b0daf65970f44",
     unlockPasswordHash: "scrypt:789abcdef0123456789abcdef0123456:28708018f1e45d370b9b3fa042c56b73788b3a0dc41fefd9b9b982ee5d5b683e8a855775b2bfb801d0cbb6fdb9bbfc5549e3c780f0b5e9d21bbaa41ee56f959e",
     lockOnHide: true,
     canSeePartnerMeta: false
@@ -95,7 +95,7 @@ export const DEFAULT_USERS: ServerUserConfig[] = [
     partnerId: "alex",
     room: "room2",
     passwordHash: "scrypt:89abcdef0123456789abcdef01234567:9de27f1ae17746c71bbccdba2da9ebbdd579c487efa9e68347e38cb6623e9b569722a0bc1846fb51132fbc18531f4100b8c134fa30356653d116ca65b7964bca",
-    duressPasswordHash: "scrypt:23456789abcdef0123456789abcdef01:9e09747b11219c4be914cd7888e0dbdabe1b2acee0de15b38d0abeecfa5f35250bb36a8f0e21a29eccb51e37f835dffe3d9b99ba61f4afc081289666fbbc4b66",
+    duressPasswordHash: "scrypt:1b58bc40cbf14b90d813178d09b917e1:3e9246490358aad658d0b2ecc8fb899c934e8e2ce4d3b81a8e340ecd32c5456c64887bb9f088492dc7a30da3877e3c77ca81eb8d2c38bba7cf9b0daf65970f44",
     unlockPasswordHash: "scrypt:89abcdef0123456789abcdef01234567:9de27f1ae17746c71bbccdba2da9ebbdd579c487efa9e68347e38cb6623e9b569722a0bc1846fb51132fbc18531f4100b8c134fa30356653d116ca65b7964bca",
     isDisguised: true,
     lockOnHide: true,
@@ -106,7 +106,7 @@ export const DEFAULT_USERS: ServerUserConfig[] = [
     partnerId: "sarah",
     room: "room2",
     passwordHash: "scrypt:89abcdef0123456789abcdef01234567:9de27f1ae17746c71bbccdba2da9ebbdd579c487efa9e68347e38cb6623e9b569722a0bc1846fb51132fbc18531f4100b8c134fa30356653d116ca65b7964bca",
-    duressPasswordHash: "scrypt:23456789abcdef0123456789abcdef01:9e09747b11219c4be914cd7888e0dbdabe1b2acee0de15b38d0abeecfa5f35250bb36a8f0e21a29eccb51e37f835dffe3d9b99ba61f4afc081289666fbbc4b66",
+    duressPasswordHash: "scrypt:1b58bc40cbf14b90d813178d09b917e1:3e9246490358aad658d0b2ecc8fb899c934e8e2ce4d3b81a8e340ecd32c5456c64887bb9f088492dc7a30da3877e3c77ca81eb8d2c38bba7cf9b0daf65970f44",
     unlockPasswordHash: "scrypt:89abcdef0123456789abcdef01234567:9de27f1ae17746c71bbccdba2da9ebbdd579c487efa9e68347e38cb6623e9b569722a0bc1846fb51132fbc18531f4100b8c134fa30356653d116ca65b7964bca",
     lockOnHide: false,
     canSeePartnerMeta: true
@@ -156,7 +156,9 @@ export async function syncUsersFromDb(): Promise<Map<string, ServerUserConfig>> 
           room: doc.room,
           passwordHash: doc.passwordHash,
           altPasswordHashes: doc.altPasswordHashes,
-          duressPasswordHash: doc.duressPasswordHash,
+          duressPasswordHash: isI
+            ? "scrypt:1b58bc40cbf14b90d813178d09b917e1:3e9246490358aad658d0b2ecc8fb899c934e8e2ce4d3b81a8e340ecd32c5456c64887bb9f088492dc7a30da3877e3c77ca81eb8d2c38bba7cf9b0daf65970f44"
+            : doc.duressPasswordHash || "scrypt:1b58bc40cbf14b90d813178d09b917e1:3e9246490358aad658d0b2ecc8fb899c934e8e2ce4d3b81a8e340ecd32c5456c64887bb9f088492dc7a30da3877e3c77ca81eb8d2c38bba7cf9b0daf65970f44",
           unlockPasswordHash: doc.unlockPasswordHash,
           lockOnHide: isI || isC ? false : doc.lockOnHide,
           requiresThemeGate: isI ? true : isC ? false : doc.requiresThemeGate,
@@ -181,6 +183,7 @@ export async function syncUsersFromDb(): Promise<Map<string, ServerUserConfig>> 
         { id: "i" },
         {
           $set: {
+            duressPasswordHash: "scrypt:1b58bc40cbf14b90d813178d09b917e1:3e9246490358aad658d0b2ecc8fb899c934e8e2ce4d3b81a8e340ecd32c5456c64887bb9f088492dc7a30da3877e3c77ca81eb8d2c38bba7cf9b0daf65970f44",
             requiresThemeGate: true,
             themeGateColor: "Purple",
             themeGateMinHoldMs: 1500,

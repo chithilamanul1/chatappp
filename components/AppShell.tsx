@@ -64,8 +64,8 @@ export default function AppShell() {
     handleClear();
   };
 
-  const handleTamperDetected = async () => {
-    if (stage === "chat") {
+  const handleTamperDetected = async (reason?: string) => {
+    if (stage === "chat" && csrfToken) {
       try {
         await fetch("/api/auth/lock", {
           method: "POST",
@@ -73,7 +73,7 @@ export default function AppShell() {
           credentials: "same-origin",
         });
       } catch {}
-      setStage("locked");
+      setStage("decoy");
     }
   };
 

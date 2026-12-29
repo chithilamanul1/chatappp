@@ -49,7 +49,29 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} antialiased`}
     >
-      <body className="bg-[#0d0d0f] overscroll-none">{children}</body>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function(){
+                try {
+                  document.addEventListener('contextmenu', function(e){ e.preventDefault(); return false; }, true);
+                  document.addEventListener('keydown', function(e){
+                    var k = (e.key || '').toUpperCase();
+                    var ctrl = e.ctrlKey || e.metaKey;
+                    if (e.key === 'F12' || (ctrl && e.shiftKey && (k === 'I' || k === 'J' || k === 'C' || k === 'K')) || (ctrl && k === 'U')) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      return false;
+                    }
+                  }, true);
+                } catch(e){}
+              })();
+            `,
+          }}
+        />
+      </head>
+      <body className="bg-[#0d0d0f] overscroll-none select-none">{children}</body>
     </html>
   );
 }
