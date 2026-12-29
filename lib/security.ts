@@ -172,6 +172,90 @@ export function clearSessionCookie(response: NextResponse): NextResponse {
   return response;
 }
 
+export const ADMIN_COOKIE_NAME = "__Host-admin-sid";
+export const DEV_ADMIN_COOKIE_NAME = "admin-sid";
+
+export function getAdminCookieName(): string {
+  return process.env.NODE_ENV === "production" ? ADMIN_COOKIE_NAME : DEV_ADMIN_COOKIE_NAME;
+}
+
+export interface AdminSessionPayload {
+  admin: boolean;
+  username: string;
+  iat: number;
+  exp: number;
+  jti: string;
+  csrf: string;
+}
+
+export function createAdminSessionToken(username: string): { token: string; payload: AdminSessionPayload } {
+  const now = Math.floor(Date.now() / 1000);
+  const payload: AdminSessionPayload = {
+    admin: true,
+    username,
+    iat: now,
+    exp: now + 60 * 60 * 6,
+    jti: crypto.randomBytes(16).toString("hex"),
+    csrf: crypto.randomBytes(24).toString("base64url"),
+  };
+  const body = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const sig = crypto.createHmac("sha256", getSessionSecret()).update(body).digest("base64url");
+  return { token: `${body}.${sig}`, payload };
+}
+
+export function verifyAdminSessionToken(token: string | undefined | null): AdminSessionPayload | null {
+  if (!token || typeof token !== "string") return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [body, sig] = parts;
+  if (!body || !sig) return null;
+  try {
+    const expectedSig = crypto.createHmac("sha256", getSessionSecret()).update(body).digest("base64url");
+    if (!timingSafeEqualString(sig, expectedSig)) return null;
+    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as AdminSessionPayload;
+    const now = Math.floor(Date.now() / 1000);
+    if (!payload.admin || !payload.exp || payload.exp < now || !payload.csrf) {
+      return null;
+    }
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+export function getAdminSessionFromRequest(request: Request): AdminSessionPayload | null {
+  const token = readCookieFromRequest(request, getAdminCookieName());
+  return verifyAdminSessionToken(token);
+}
+
+export function attachAdminCookie(response: NextResponse, token: string): NextResponse {
+  const isProd = process.env.NODE_ENV === "production";
+  response.cookies.set({
+    name: getAdminCookieName(),
+    value: token,
+    httpOnly: true,
+    secure: isProd,
+    sameSite: "strict",
+    path: "/",
+    maxAge: 60 * 60 * 6,
+  });
+  return response;
+}
+
+export function clearAdminCookie(response: NextResponse): NextResponse {
+  const isProd = process.env.NODE_ENV === "production";
+  response.cookies.set({
+    name: getAdminCookieName(),
+    value: "",
+    httpOnly: true,
+    secure: isProd,
+    sameSite: "strict",
+    path: "/",
+    maxAge: 0,
+  });
+  return response;
+}
+
 export function applyNoStoreHeaders<T extends Response>(response: T): T {
   response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
   response.headers.set("Pragma", "no-cache");

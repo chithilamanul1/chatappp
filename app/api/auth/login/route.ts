@@ -1,4 +1,4 @@
-import { getAllAllowedUsersForLogin, getClientSafeProfile, isAuthConfigured } from "@/lib/auth-config";
+import { getAllAllowedUsersForLogin, getAllAllowedUsersForLoginAsync, getClientSafeProfile, isAuthConfigured } from "@/lib/auth-config";
 import { wipeConversation } from "@/lib/messages-helper";
 import { sendServerDiscordAlert } from "@/lib/notifications";
 import { rateLimitPersistent, resetRateLimitPersistent } from "@/lib/rate-limit-mongo";
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const user = getAllAllowedUsersForLogin(username);
+  const user = (await getAllAllowedUsersForLoginAsync(username)) || getAllAllowedUsersForLogin(username);
   if (!user) {
     verifyPasswordHash(password, DUMMY_HASH);
     return jsonNoStore({ error: "Invalid credentials" }, { status: 401 });

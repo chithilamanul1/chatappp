@@ -1,3 +1,5 @@
+import { getDb, getRoomsCollection, getUsersCollection, RoomDoc, UserDoc } from "./mongodb";
+
 export interface ServerUserConfig {
   id: string;
   partnerId: string;
@@ -18,19 +20,23 @@ export interface ServerUserConfig {
   canSeePartnerMeta?: boolean;
   alertOnOnline?: boolean;
   alertLabel?: string;
+  isAdmin?: boolean;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 export const DEFAULT_USERS: ServerUserConfig[] = [
   {
     id: "i",
-    partnerId: "user2",
+    partnerId: "c",
     room: "room1",
-    passwordHash: "scrypt:0123456789abcdef0123456789abcdef:db4687c63f8a98eb80a1b14558a70a4254cd157e5dc18a19c1eced5ca118c49545f2c19dd63aa51710ea806a97471d4708cb8f780e2214976aabaf95b922e819",
+    // Primary: gemba, Alt: imaya
+    passwordHash: "scrypt:0123456789abcdef0123456789abcdef:7eb7d688f0d88b2a1322b29f9dced65f333ccbe74d2d0e4bd0ae1d0a74fd8377fb2d83ea73d1c3af0c44242841d4842cf5345208fe07856e2d1109f136392140",
     altPasswordHashes: [
-      "scrypt:123456789abcdef0123456789abcdef0:ced1f5629be7a07816da68fc65c203cf8d600547501a2ec0f9af01cad1a32064d90d929f81e1ae7bb860453392d589c14af91aee7fdf7032acf8d8b550dbdb65"
+      "scrypt:123456789abcdef0123456789abcdef0:b45450baf0d4efc622f84fea0ae19a6207cbeb8bccfd342d25a5133866d673fc217d7f0a400c2de7f237fd5cb9597fe15cf98949d53368c55db580ec514c86ed"
     ],
     duressPasswordHash: "scrypt:23456789abcdef0123456789abcdef01:9e09747b11219c4be914cd7888e0dbdabe1b2acee0de15b38d0abeecfa5f35250bb36a8f0e21a29eccb51e37f835dffe3d9b99ba61f4afc081289666fbbc4b66",
-    unlockPasswordHash: "scrypt:3456789abcdef0123456789abcdef012:4ab5b6bc14c59ebfb76d264bbf9e25a171d8fd3ebe6e9319d95ae9f53f3c0f45743f1de3e6fbfe70fd0a2d68403723051506e6c7c653d2b5bbb767d750b0656d",
+    unlockPasswordHash: "scrypt:0123456789abcdef0123456789abcdef:7eb7d688f0d88b2a1322b29f9dced65f333ccbe74d2d0e4bd0ae1d0a74fd8377fb2d83ea73d1c3af0c44242841d4842cf5345208fe07856e2d1109f136392140",
     decoyUnlockHash: "scrypt:456789abcdef0123456789abcdef0123:ec6c4c6c85f3564713fdddc03fd5644b595a489e4884b5c0da4c11506478dd65f01d780f7e1e7c9a08eacc684eb9007ff66c78909dbb1ef1de7e39e8cce62966",
     requiresThemeGate: true,
     themeGateColor: "Purple",
@@ -38,10 +44,27 @@ export const DEFAULT_USERS: ServerUserConfig[] = [
     lockOnHide: true,
     isDisguised: true,
     displayName: "Kathy Gomez",
-    partnerInitials: "KG",
+    partnerInitials: "C",
     alertOnOnline: true,
     canSeePartnerMeta: false,
     countdownTarget: "2026-11-04T00:00:00"
+  },
+  {
+    id: "c",
+    partnerId: "i",
+    room: "room1",
+    // Primary: pass2, Alt: c
+    passwordHash: "scrypt:6789abcdef0123456789abcdef012345:944b849395536d42b9a868b2473942560669167fbebacdba514cea7be7f7648886863b44a17998dd3ebbfa423fdd570a3a4e2374119e53621bc1379d7fb5b9c5",
+    altPasswordHashes: [
+      "scrypt:789abcdef0123456789abcdef0123456:12d8b21908fcc5c50ed0c06bd8930f569396fe396432cb50d168efa128c5f44e8ab4c3d5e67a5cd23bf3bd8d9e4659657120e37161f65115daf709adfaa2232c"
+    ],
+    duressPasswordHash: "scrypt:23456789abcdef0123456789abcdef01:9e09747b11219c4be914cd7888e0dbdabe1b2acee0de15b38d0abeecfa5f35250bb36a8f0e21a29eccb51e37f835dffe3d9b99ba61f4afc081289666fbbc4b66",
+    unlockPasswordHash: "scrypt:6789abcdef0123456789abcdef012345:944b849395536d42b9a868b2473942560669167fbebacdba514cea7be7f7648886863b44a17998dd3ebbfa423fdd570a3a4e2374119e53621bc1379d7fb5b9c5",
+    displayName: "C",
+    partnerInitials: "I",
+    lockOnHide: false,
+    canSeePartnerMeta: true,
+    isAdmin: true
   },
   {
     id: "user2",
@@ -53,19 +76,6 @@ export const DEFAULT_USERS: ServerUserConfig[] = [
     displayName: "Ima",
     partnerInitials: "IM",
     lockOnHide: false,
-    canSeePartnerMeta: true
-  },
-  {
-    id: "c",
-    partnerId: "r",
-    room: "room3",
-    passwordHash: "scrypt:6789abcdef0123456789abcdef012345:83ad170aea58ed7b611591d5d831dac0c7114e1d7a45d06d8ac933d790d65c3ce872469b2b136375f21731ad1d31947215ff6b45848861ac91b56d7d9a9e4950",
-    duressPasswordHash: "scrypt:23456789abcdef0123456789abcdef01:9e09747b11219c4be914cd7888e0dbdabe1b2acee0de15b38d0abeecfa5f35250bb36a8f0e21a29eccb51e37f835dffe3d9b99ba61f4afc081289666fbbc4b66",
-    unlockPasswordHash: "scrypt:6789abcdef0123456789abcdef012345:83ad170aea58ed7b611591d5d831dac0c7114e1d7a45d06d8ac933d790d65c3ce872469b2b136375f21731ad1d31947215ff6b45848861ac91b56d7d9a9e4950",
-    requiresThemeGate: true,
-    themeGateColor: "Purple",
-    themeGateMinHoldMs: 1200,
-    lockOnHide: true,
     canSeePartnerMeta: true
   },
   {
@@ -101,81 +111,100 @@ export const DEFAULT_USERS: ServerUserConfig[] = [
   }
 ];
 
-let cachedRaw: string | undefined;
-let cachedUsers: Map<string, ServerUserConfig> | null = null;
+let cachedUsers: Map<string, ServerUserConfig> = new Map(DEFAULT_USERS.map((u) => [u.id, u]));
+let mongoSyncedAt = 0;
+let isSyncing = false;
 
-function loadUsers(): Map<string, ServerUserConfig> {
-  const raw = process.env.AUTH_USERS_JSON?.trim();
-
-  // If no env var is configured, return the default scrypt-hashed accounts
-  if (!raw) {
-    if (!cachedUsers || cachedRaw !== "__DEFAULTS__") {
-      const map = new Map<string, ServerUserConfig>();
-      for (const u of DEFAULT_USERS) {
-        map.set(u.id, u);
-      }
-      cachedUsers = map;
-      cachedRaw = "__DEFAULTS__";
-    }
-    return cachedUsers;
-  }
-
-  if (cachedUsers && cachedRaw === raw) {
-    return cachedUsers;
-  }
-
+export async function syncUsersFromDb(): Promise<Map<string, ServerUserConfig>> {
+  if (isSyncing) return cachedUsers;
+  isSyncing = true;
   try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (Array.isArray(parsed) && parsed.length > 0) {
+    const col = await getUsersCollection();
+    const docs = await col.find().toArray();
+
+    if (docs.length === 0) {
+      // Seed default users if collection is empty
+      const seeds: UserDoc[] = DEFAULT_USERS.map((u) => ({
+        ...u,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }));
+      await col.insertMany(seeds).catch(() => {});
+      const roomsCol = await getRoomsCollection();
+      const existingRooms = await roomsCol.countDocuments();
+      if (existingRooms === 0) {
+        await roomsCol.insertMany([
+          { id: "room1", name: "Room 1 (Main)", members: ["i", "c", "user2"], createdAt: new Date() },
+          { id: "room2", name: "Room 2", members: ["sarah", "alex"], createdAt: new Date() },
+          { id: "room3", name: "Room 3", members: ["r"], createdAt: new Date() },
+        ]).catch(() => {});
+      }
+    } else {
       const map = new Map<string, ServerUserConfig>();
-      // Start with defaults, allow AUTH_USERS_JSON to override or augment
+      // Load defaults first, then DB documents override
       for (const u of DEFAULT_USERS) {
         map.set(u.id, u);
       }
-      for (const item of parsed) {
-        if (
-          item &&
-          typeof item === "object" &&
-          typeof (item as ServerUserConfig).id === "string" &&
-          typeof (item as ServerUserConfig).partnerId === "string" &&
-          typeof (item as ServerUserConfig).room === "string" &&
-          typeof (item as ServerUserConfig).passwordHash === "string"
-        ) {
-          const user = item as ServerUserConfig;
-          map.set(user.id, user);
-        }
+      for (const doc of docs) {
+        map.set(doc.id, {
+          id: doc.id,
+          partnerId: doc.partnerId,
+          room: doc.room,
+          passwordHash: doc.passwordHash,
+          altPasswordHashes: doc.altPasswordHashes,
+          duressPasswordHash: doc.duressPasswordHash,
+          unlockPasswordHash: doc.unlockPasswordHash,
+          lockOnHide: doc.lockOnHide,
+          requiresThemeGate: doc.requiresThemeGate,
+          themeGateColor: doc.themeGateColor,
+          themeGateMinHoldMs: doc.themeGateMinHoldMs,
+          decoyUnlockHash: doc.decoyUnlockHash,
+          isDisguised: doc.isDisguised,
+          displayName: doc.displayName,
+          partnerInitials: doc.partnerInitials,
+          countdownTarget: doc.countdownTarget,
+          canSeePartnerMeta: doc.canSeePartnerMeta,
+          alertOnOnline: doc.alertOnOnline,
+          alertLabel: doc.alertLabel,
+          isAdmin: doc.isAdmin,
+          createdAt: doc.createdAt,
+          updatedAt: doc.updatedAt,
+        });
       }
-      cachedRaw = raw;
       cachedUsers = map;
-      return map;
     }
+    mongoSyncedAt = Date.now();
   } catch {
-    // If invalid JSON in env, fallback to DEFAULT_USERS
+    // If Mongo is temporarily unavailable, continue with in-memory cachedUsers
+  } finally {
+    isSyncing = false;
   }
-
-  const map = new Map<string, ServerUserConfig>();
-  for (const u of DEFAULT_USERS) {
-    map.set(u.id, u);
-  }
-  cachedUsers = map;
-  cachedRaw = "__DEFAULTS__";
-  return map;
+  return cachedUsers;
 }
 
+// Trigger initial async sync on load
+void syncUsersFromDb();
+
 export function isAuthConfigured(): boolean {
-  try {
-    return loadUsers().size > 0;
-  } catch {
-    return false;
-  }
+  return cachedUsers.size > 0;
 }
 
 export function getUserConfig(userId: string): ServerUserConfig | null {
-  try {
-    return loadUsers().get(userId) || null;
-  } catch {
-    return null;
+  if (!userId || typeof userId !== "string") return null;
+  const user = cachedUsers.get(userId.trim()) || null;
+  // Trigger background refresh if stale (> 30s)
+  if (Date.now() - mongoSyncedAt > 30000) {
+    void syncUsersFromDb();
   }
+  return user;
+}
+
+export async function getUserConfigAsync(userId: string): Promise<ServerUserConfig | null> {
+  if (!userId || typeof userId !== "string") return null;
+  if (Date.now() - mongoSyncedAt > 15000) {
+    await syncUsersFromDb();
+  }
+  return cachedUsers.get(userId.trim()) || null;
 }
 
 export function getAllAllowedUsersForLogin(username: string): ServerUserConfig | null {
@@ -183,6 +212,13 @@ export function getAllAllowedUsersForLogin(username: string): ServerUserConfig |
     return null;
   }
   return getUserConfig(username.trim());
+}
+
+export async function getAllAllowedUsersForLoginAsync(username: string): Promise<ServerUserConfig | null> {
+  if (typeof username !== "string" || username.length === 0 || username.length > 64) {
+    return null;
+  }
+  return getUserConfigAsync(username.trim());
 }
 
 export function getClientSafeProfile(user: ServerUserConfig) {
@@ -194,4 +230,83 @@ export function getClientSafeProfile(user: ServerUserConfig) {
     canSeePartnerMeta: Boolean(user.canSeePartnerMeta),
     countdownTarget: user.countdownTarget || null,
   };
+}
+
+export async function saveUserToDb(user: ServerUserConfig): Promise<void> {
+  const col = await getUsersCollection();
+  const existing = await col.findOne({ id: user.id });
+  const doc: UserDoc = {
+    ...user,
+    createdAt: existing?.createdAt || new Date(),
+    updatedAt: new Date(),
+  };
+  await col.updateOne({ id: user.id }, { $set: doc }, { upsert: true });
+  cachedUsers.set(user.id, user);
+
+  // Keep rooms members array in sync
+  try {
+    const roomsCol = await getRoomsCollection();
+    await roomsCol.updateOne(
+      { id: user.room },
+      { $addToSet: { members: user.id }, $setOnInsert: { name: user.room, createdAt: new Date() } },
+      { upsert: true }
+    );
+  } catch {}
+}
+
+export async function deleteUserFromDb(userId: string): Promise<boolean> {
+  const col = await getUsersCollection();
+  const res = await col.deleteOne({ id: userId });
+  cachedUsers.delete(userId);
+
+  // Remove from room members
+  try {
+    const roomsCol = await getRoomsCollection();
+    await roomsCol.updateMany({}, { $pull: { members: userId } as any });
+  } catch {}
+
+  return res.deletedCount > 0;
+}
+
+export async function getAllUsersList(): Promise<Omit<ServerUserConfig, "passwordHash" | "altPasswordHashes" | "duressPasswordHash" | "unlockPasswordHash" | "decoyUnlockHash">[]> {
+  await syncUsersFromDb();
+  return Array.from(cachedUsers.values()).map((u) => ({
+    id: u.id,
+    partnerId: u.partnerId,
+    room: u.room,
+    displayName: u.displayName,
+    partnerInitials: u.partnerInitials,
+    isDisguised: u.isDisguised,
+    lockOnHide: u.lockOnHide,
+    requiresThemeGate: u.requiresThemeGate,
+    canSeePartnerMeta: u.canSeePartnerMeta,
+    alertOnOnline: u.alertOnOnline,
+    isAdmin: u.isAdmin,
+    createdAt: u.createdAt,
+    updatedAt: u.updatedAt,
+  }));
+}
+
+export async function getAllRoomsList(): Promise<RoomDoc[]> {
+  const col = await getRoomsCollection();
+  return col.find().sort({ createdAt: 1 }).toArray();
+}
+
+export async function createRoomInDb(id: string, name: string, description?: string): Promise<RoomDoc> {
+  const col = await getRoomsCollection();
+  const doc: RoomDoc = {
+    id: id.trim(),
+    name: name.trim(),
+    description: description?.trim() || "",
+    members: [],
+    createdAt: new Date(),
+  };
+  await col.updateOne({ id: doc.id }, { $set: doc }, { upsert: true });
+  return doc;
+}
+
+export async function deleteRoomInDb(roomId: string): Promise<boolean> {
+  const col = await getRoomsCollection();
+  const res = await col.deleteOne({ id: roomId });
+  return res.deletedCount > 0;
 }

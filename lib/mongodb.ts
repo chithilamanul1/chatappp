@@ -55,6 +55,41 @@ export interface RateLimitDoc {
   expiresAt: Date;
 }
 
+export interface UserDoc {
+  _id?: ObjectId;
+  id: string;
+  partnerId: string;
+  room: string;
+  passwordHash: string;
+  altPasswordHashes?: string[];
+  duressPasswordHash?: string;
+  unlockPasswordHash?: string;
+  lockOnHide?: boolean;
+  requiresThemeGate?: boolean;
+  themeGateColor?: string;
+  themeGateMinHoldMs?: number;
+  decoyUnlockHash?: string;
+  isDisguised?: boolean;
+  displayName?: string;
+  partnerInitials?: string;
+  countdownTarget?: string;
+  canSeePartnerMeta?: boolean;
+  alertOnOnline?: boolean;
+  alertLabel?: string;
+  isAdmin?: boolean;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export interface RoomDoc {
+  _id?: ObjectId;
+  id: string;
+  name: string;
+  description?: string;
+  members: string[];
+  createdAt: Date;
+}
+
 const DEFAULT_DB_NAME = "secret_chat";
 export const MEDIA_BUCKET_NAME = "chat_media";
 
@@ -121,7 +156,19 @@ async function ensureIndexes(db: Db): Promise<void> {
     db.collection<SignalDoc>("signals").createIndex({ room: 1, to: 1, createdAt: 1 }),
     db.collection<SignalDoc>("signals").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     db.collection<RateLimitDoc>("rate_limits").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    db.collection<UserDoc>("users").createIndex({ id: 1 }, { unique: true }),
+    db.collection<RoomDoc>("rooms").createIndex({ id: 1 }, { unique: true }),
   ]);
+}
+
+export async function getUsersCollection(): Promise<Collection<UserDoc>> {
+  const db = await getDb();
+  return db.collection<UserDoc>("users");
+}
+
+export async function getRoomsCollection(): Promise<Collection<RoomDoc>> {
+  const db = await getDb();
+  return db.collection<RoomDoc>("rooms");
 }
 
 export async function getMessagesCollection(): Promise<Collection<MessageDoc>> {
