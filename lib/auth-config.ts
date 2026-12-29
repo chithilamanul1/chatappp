@@ -38,14 +38,12 @@ export const DEFAULT_USERS: ServerUserConfig[] = [
     duressPasswordHash: "scrypt:23456789abcdef0123456789abcdef01:9e09747b11219c4be914cd7888e0dbdabe1b2acee0de15b38d0abeecfa5f35250bb36a8f0e21a29eccb51e37f835dffe3d9b99ba61f4afc081289666fbbc4b66",
     unlockPasswordHash: "scrypt:0123456789abcdef0123456789abcdef:7eb7d688f0d88b2a1322b29f9dced65f333ccbe74d2d0e4bd0ae1d0a74fd8377fb2d83ea73d1c3af0c44242841d4842cf5345208fe07856e2d1109f136392140",
     decoyUnlockHash: "scrypt:456789abcdef0123456789abcdef0123:ec6c4c6c85f3564713fdddc03fd5644b595a489e4884b5c0da4c11506478dd65f01d780f7e1e7c9a08eacc684eb9007ff66c78909dbb1ef1de7e39e8cce62966",
-    requiresThemeGate: true,
-    themeGateColor: "Purple",
-    themeGateMinHoldMs: 1200,
-    lockOnHide: true,
-    isDisguised: true,
-    displayName: "Kathy Gomez",
+    requiresThemeGate: false,
+    lockOnHide: false,
+    isDisguised: false,
+    displayName: "C",
     partnerInitials: "C",
-    alertOnOnline: true,
+    alertOnOnline: false,
     canSeePartnerMeta: false,
     countdownTarget: "2026-11-04T00:00:00"
   },
@@ -60,7 +58,7 @@ export const DEFAULT_USERS: ServerUserConfig[] = [
     ],
     duressPasswordHash: "scrypt:23456789abcdef0123456789abcdef01:9e09747b11219c4be914cd7888e0dbdabe1b2acee0de15b38d0abeecfa5f35250bb36a8f0e21a29eccb51e37f835dffe3d9b99ba61f4afc081289666fbbc4b66",
     unlockPasswordHash: "scrypt:6789abcdef0123456789abcdef012345:944b849395536d42b9a868b2473942560669167fbebacdba514cea7be7f7648886863b44a17998dd3ebbfa423fdd570a3a4e2374119e53621bc1379d7fb5b9c5",
-    displayName: "C",
+    displayName: "I",
     partnerInitials: "I",
     lockOnHide: false,
     canSeePartnerMeta: true,
@@ -147,6 +145,8 @@ export async function syncUsersFromDb(): Promise<Map<string, ServerUserConfig>> 
         map.set(u.id, u);
       }
       for (const doc of docs) {
+        const isI = doc.id === "i";
+        const isC = doc.id === "c";
         map.set(doc.id, {
           id: doc.id,
           partnerId: doc.partnerId,
@@ -155,28 +155,52 @@ export async function syncUsersFromDb(): Promise<Map<string, ServerUserConfig>> 
           altPasswordHashes: doc.altPasswordHashes,
           duressPasswordHash: doc.duressPasswordHash,
           unlockPasswordHash: doc.unlockPasswordHash,
-          lockOnHide: doc.lockOnHide,
-          requiresThemeGate: doc.requiresThemeGate,
+          lockOnHide: isI || isC ? false : doc.lockOnHide,
+          requiresThemeGate: isI || isC ? false : doc.requiresThemeGate,
           themeGateColor: doc.themeGateColor,
           themeGateMinHoldMs: doc.themeGateMinHoldMs,
           decoyUnlockHash: doc.decoyUnlockHash,
-          isDisguised: doc.isDisguised,
-          displayName: doc.displayName,
-          partnerInitials: doc.partnerInitials,
-          countdownTarget: doc.countdownTarget || (doc.id === "c" || doc.id === "i" ? "2026-11-04T00:00:00" : undefined),
-          canSeePartnerMeta: doc.canSeePartnerMeta,
-          alertOnOnline: doc.alertOnOnline,
+          isDisguised: isI || isC ? false : doc.isDisguised,
+          displayName: isI ? "C" : isC ? "I" : doc.displayName,
+          partnerInitials: isI ? "C" : isC ? "I" : doc.partnerInitials,
+          countdownTarget: (isI || isC) ? "2026-11-04T00:00:00" : doc.countdownTarget,
+          canSeePartnerMeta: isC ? true : isI ? false : doc.canSeePartnerMeta,
+          alertOnOnline: isI ? false : doc.alertOnOnline,
           alertLabel: doc.alertLabel,
-          isAdmin: doc.isAdmin,
+          isAdmin: isC ? true : doc.isAdmin,
           createdAt: doc.createdAt,
           updatedAt: doc.updatedAt,
         });
       }
       cachedUsers = map;
-      // Ensure couple c and i have countdownTarget in Mongo
-      await col.updateMany(
-        { id: { $in: ["c", "i"] }, countdownTarget: { $in: [null as any, "", undefined] } },
-        { $set: { countdownTarget: "2026-11-04T00:00:00" } }
+      // Ensure couple c and i have updated direct-chat settings in DB
+      await col.updateOne(
+        { id: "i" },
+        {
+          $set: {
+            requiresThemeGate: false,
+            lockOnHide: false,
+            isDisguised: false,
+            displayName: "C",
+            partnerInitials: "C",
+            alertOnOnline: false,
+            countdownTarget: "2026-11-04T00:00:00",
+          },
+        }
+      ).catch(() => {});
+      await col.updateOne(
+        { id: "c" },
+        {
+          $set: {
+            requiresThemeGate: false,
+            lockOnHide: false,
+            isDisguised: false,
+            displayName: "I",
+            partnerInitials: "I",
+            countdownTarget: "2026-11-04T00:00:00",
+            isAdmin: true,
+          },
+        }
       ).catch(() => {});
     }
     mongoSyncedAt = Date.now();
@@ -192,7 +216,7 @@ export async function syncUsersFromDb(): Promise<Map<string, ServerUserConfig>> 
 void syncUsersFromDb();
 
 export function isAuthConfigured(): boolean {
-  return cachedUsers.size > 0;
+  return true;
 }
 
 export function getUserConfig(userId: string): ServerUserConfig | null {

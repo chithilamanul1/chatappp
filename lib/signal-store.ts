@@ -1,6 +1,6 @@
 import { getPresenceCollection, getSignalsCollection } from "./mongodb";
 
-const PRESENCE_TTL_MS = 12_000;
+const PRESENCE_TTL_MS = 35_000;
 const SIGNAL_TTL_MS = 30_000;
 const PRESENCE_RETENTION_MS = 10 * 60 * 1000;
 
@@ -14,10 +14,12 @@ export async function updatePresence(
   const now = new Date();
   const existing = await col.findOne({ _id: key });
 
-  const wasOnline = existing ? now.getTime() - existing.lastSeen.getTime() < PRESENCE_TTL_MS : false;
+  const wasOnline = existing
+    ? now.getTime() - new Date(existing.lastSeen).getTime() < PRESENCE_TTL_MS
+    : false;
   const shouldSendDiscordAlert =
     !wasOnline &&
-    (!existing?.wasAlertedAt || now.getTime() - existing.wasAlertedAt.getTime() > 60_000);
+    (!existing?.wasAlertedAt || now.getTime() - new Date(existing.wasAlertedAt).getTime() > 60_000);
 
   const typingUntil =
     options.isTyping === true
@@ -49,12 +51,12 @@ export async function getPartnerPresence(room: string, partnerId: string) {
   const col = await getPresenceCollection();
   const entry = await col.findOne({ _id: `${room}:${partnerId}` });
   const now = Date.now();
-  if (!entry || now - entry.lastSeen.getTime() >= PRESENCE_TTL_MS) {
+  if (!entry || now - new Date(entry.lastSeen).getTime() >= PRESENCE_TTL_MS) {
     return { online: false, typing: false, ip: null as string | null };
   }
   return {
     online: true,
-    typing: entry.typingUntil.getTime() > now,
+    typing: new Date(entry.typingUntil).getTime() > now,
     ip: entry.ip,
   };
 }

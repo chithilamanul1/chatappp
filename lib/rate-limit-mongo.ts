@@ -17,14 +17,14 @@ export async function rateLimitPersistent(
     const now = Date.now();
     const existing = await col.findOne({ _id: id });
 
-    if (existing?.lockedUntil && existing.lockedUntil.getTime() > now) {
+    if (existing?.lockedUntil && new Date(existing.lockedUntil).getTime() > now) {
       return {
         allowed: false,
-        retryAfterSec: Math.ceil((existing.lockedUntil.getTime() - now) / 1000),
+        retryAfterSec: Math.ceil((new Date(existing.lockedUntil).getTime() - now) / 1000),
       };
     }
 
-    if (!existing || existing.resetAt.getTime() <= now) {
+    if (!existing || new Date(existing.resetAt).getTime() <= now) {
       const resetAt = new Date(now + options.windowMs);
       await col.updateOne(
         { _id: id },
@@ -43,7 +43,7 @@ export async function rateLimitPersistent(
 
     const nextCount = existing.count + 1;
     if (nextCount > options.maxAttempts) {
-      const lockMs = options.lockoutMs || existing.resetAt.getTime() - now;
+      const lockMs = options.lockoutMs || new Date(existing.resetAt).getTime() - now;
       const lockedUntil = options.lockoutMs ? new Date(now + options.lockoutMs) : null;
       await col.updateOne(
         { _id: id },
