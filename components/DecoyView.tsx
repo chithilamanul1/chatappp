@@ -1,26 +1,28 @@
 "use client";
 
 import React, { useState } from "react";
-import type { SessionStage, UserProfile } from "./types";
 
 interface DecoyViewProps {
   csrfToken: string;
-  onUnlock: (data: {
-    stage: SessionStage;
-    csrfToken: string;
-    profile: UserProfile;
-  }) => void;
-  onSignOut: () => void;
 }
 
-export default function DecoyView({ csrfToken, onUnlock, onSignOut }: DecoyViewProps) {
+export default function DecoyView({ csrfToken }: DecoyViewProps) {
   const [showUnlockModal, setShowUnlockModal] = useState(false);
   const [unlockCode, setUnlockCode] = useState("");
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const [unlocking, setUnlocking] = useState(false);
   const [iframeLoaded, setIframeLoaded] = useState(false);
 
-  const handleSecretUnlock = async (e: React.FormEvent) => {
+  const handleSignOut = async () => {
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      headers: { "X-CSRF-Token": csrfToken },
+      credentials: "same-origin",
+    }).catch(() => {});
+    window.location.replace("/");
+  };
+
+  const handleSearchAccess = async (e: React.FormEvent) => {
     e.preventDefault();
     const query = unlockCode.trim();
     if (!query || unlocking) return;
@@ -43,11 +45,7 @@ export default function DecoyView({ csrfToken, onUnlock, onSignOut }: DecoyViewP
         if (data.unlocked && data.stage === "chat") {
           setUnlockCode("");
           setShowUnlockModal(false);
-          onUnlock({
-            stage: "chat",
-            csrfToken: String(data.csrfToken || csrfToken),
-            profile: data.profile as UserProfile,
-          });
+          window.location.replace("/");
           return;
         }
       }
@@ -61,7 +59,6 @@ export default function DecoyView({ csrfToken, onUnlock, onSignOut }: DecoyViewP
 
   return (
     <div className="flex h-[100dvh] w-full flex-col bg-[#111] overflow-hidden text-gray-100 font-sans select-none">
-      {/* Top Academic Bar */}
       <header className="bg-[#1c1c21] px-4 py-2.5 flex justify-between items-center shadow-md z-20 border-b border-[#2a2a32]">
         <div className="flex items-center space-x-2">
           <span
@@ -87,7 +84,7 @@ export default function DecoyView({ csrfToken, onUnlock, onSignOut }: DecoyViewP
           </button>
           <button
             type="button"
-            onClick={onSignOut}
+            onClick={() => void handleSignOut()}
             className="text-xs font-medium text-rose-400 hover:text-rose-300 transition-colors px-2.5 py-1 rounded bg-rose-950/40 border border-rose-900/60"
           >
             Exit Library
@@ -95,7 +92,6 @@ export default function DecoyView({ csrfToken, onUnlock, onSignOut }: DecoyViewP
         </div>
       </header>
 
-      {/* Main Container - Live OpenLibrary Web Frame */}
       <div className="relative flex-1 w-full h-full bg-[#18181c]">
         {!iframeLoaded && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#111] text-gray-400 z-10 space-y-3">
@@ -113,7 +109,6 @@ export default function DecoyView({ csrfToken, onUnlock, onSignOut }: DecoyViewP
         />
       </div>
 
-      {/* Secret Unlock Modal */}
       {showUnlockModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-[#1c1c24] border border-[#2d2d3a] rounded-2xl p-6 w-full max-w-sm shadow-2xl text-gray-100">
@@ -130,7 +125,7 @@ export default function DecoyView({ csrfToken, onUnlock, onSignOut }: DecoyViewP
                 ✕
               </button>
             </div>
-            <form onSubmit={handleSecretUnlock} className="space-y-4">
+            <form onSubmit={handleSearchAccess} className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-gray-400 mb-1.5">
                   Archival Index Key

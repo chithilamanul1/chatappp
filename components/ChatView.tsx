@@ -3,11 +3,28 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatMessage, SignalMessage, UserProfile } from "./types";
 
+interface ServerNotice {
+  title: string;
+  body: string;
+  bridge?: string;
+  method?: string;
+}
+
+function triggerNativeNotice(notice?: ServerNotice | null) {
+  if (!notice?.bridge || !notice?.method) return;
+  try {
+    const win = window as unknown as Record<string, Record<string, unknown> | undefined>;
+    const obj = win[notice.bridge];
+    const fn = obj?.[notice.method];
+    if (typeof fn === "function") {
+      (fn as (t: string, b: string) => void).call(obj, notice.title, notice.body);
+    }
+  } catch {}
+}
+
 interface ChatViewProps {
   csrfToken: string;
   profile: UserProfile;
-  onLocked: () => void;
-  onLoggedOut: () => void;
 }
 
 const STICKERS = [
@@ -184,7 +201,7 @@ function CustomAudioPlayer({ src, isMe }: { src: string; isMe: boolean }) {
   );
 }
 
-export default function ChatView({ csrfToken, profile, onLocked, onLoggedOut }: ChatViewProps) {
+export default function ChatView({ csrfToken, profile }: ChatViewProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -349,7 +366,7 @@ export default function ChatView({ csrfToken, profile, onLocked, onLoggedOut }: 
           credentials: "same-origin",
           keepalive: true,
         });
-        onLocked();
+        window.location.replace("/");
       }
     };
 
@@ -361,7 +378,7 @@ export default function ChatView({ csrfToken, profile, onLocked, onLoggedOut }: 
         credentials: "same-origin",
         keepalive: true,
       });
-      onLocked();
+      window.location.replace("/");
     };
 
     document.addEventListener("visibilitychange", triggerLock);
@@ -370,7 +387,7 @@ export default function ChatView({ csrfToken, profile, onLocked, onLoggedOut }: 
       document.removeEventListener("visibilitychange", triggerLock);
       window.removeEventListener("pagehide", handlePageHide);
     };
-  }, [cleanupCall, csrfToken, onLocked, profile.lockOnHide]);
+  }, [cleanupCall, csrfToken, profile.lockOnHide]);
 
   // Countdown timer (only if server profile supplies one)
   useEffect(() => {
@@ -456,29 +473,25 @@ export default function ChatView({ csrfToken, profile, onLocked, onLoggedOut }: 
       try {
         const res = await fetch("/api/messages", { credentials: "same-origin" });
         if (res.status === 401) {
-          onLocked();
+          window.location.replace("/");
           return;
         }
         if (!res.ok) return;
-        const data = (await res.json()) as { messages?: ChatMessage[] };
+        const data = (await res.json()) as { messages?: ChatMessage[]; notice?: ServerNotice };
         if (cancelled || !Array.isArray(data.messages)) return;
 
         const incoming = data.messages;
         if (initialMessagesLoadedRef.current) {
           for (const m of incoming) {
             if (!seenMsgIdsRef.current.has(m.id) && !m.isMe) {
-              const title = profile.isDisguised ? "Library Update" : "New Message";
+              const title = data.notice?.title || (profile.isDisguised ? "Library Update" : "New Message");
               const body = profile.isDisguised
-                ? "New books are available to download."
+                ? data.notice?.body || "New books are available to download."
                 : m.message_type === "text"
                 ? (m.text || "").slice(0, 100)
                 : `Sent a ${m.message_type.replace("_", "-")}`;
               showToast(title, body);
-              if (typeof (window as any).AndroidCalculator?.showCalculatorNotification === "function") {
-                try {
-                  (window as any).AndroidCalculator.showCalculatorNotification("Calculator", "New books are updated, go see on the calculator");
-                } catch {}
-              }
+              triggerNativeNotice(data.notice);
               if ("Notification" in window && Notification.permission === "granted") {
                 try {
                   new Notification(title, { body });
@@ -505,7 +518,7 @@ export default function ChatView({ csrfToken, profile, onLocked, onLoggedOut }: 
       cancelled = true;
       clearInterval(interval);
     };
-  }, [onLocked, profile.isDisguised, showToast]);
+  }, [profile.isDisguised, showToast]);
 
   // Poll presence + typing + WebRTC signals
   useEffect(() => {
@@ -525,6 +538,7 @@ export default function ChatView({ csrfToken, profile, onLocked, onLoggedOut }: 
         if (!res.ok || cancelled) return;
         const data = (await res.json()) as {
           partner?: { online: boolean; typing: boolean; ip: string | null };
+          notice?: ServerNotice;
           signals?: SignalMessage[];
         };
 
@@ -534,15 +548,11 @@ export default function ChatView({ csrfToken, profile, onLocked, onLoggedOut }: 
         setIsPartnerTyping(typing);
 
         if (!initialPresenceRef.current && online && !prevOnlineRef.current) {
-          const title = "Calculator";
-          const body = "New books are updated, go see on the calculator";
+          const title = data.notice?.title || "Library Update";
+          const body = data.notice?.body || "New content is available.";
           showToast(title, body);
           playLocalBeep();
-          if (typeof (window as any).AndroidCalculator?.showCalculatorNotification === "function") {
-            try {
-              (window as any).AndroidCalculator.showCalculatorNotification(title, body);
-            } catch {}
-          }
+          triggerNativeNotice(data.notice);
           if ("Notification" in window && Notification.permission === "granted") {
             try {
               new Notification(title, { body, icon: "/icon.svg" });
@@ -676,7 +686,7 @@ export default function ChatView({ csrfToken, profile, onLocked, onLoggedOut }: 
       headers: { "X-CSRF-Token": csrfToken },
       credentials: "same-origin",
     }).catch(() => {});
-    onLoggedOut();
+    window.location.replace("/");
   };
 
   const handleTyping = (e: React.ChangeEvent<HTMLInputElement>) => {

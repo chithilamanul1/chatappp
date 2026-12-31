@@ -25,25 +25,17 @@ interface RoomItem {
   createdAt: string;
 }
 
-export default function AdminPage() {
-  const [loading, setLoading] = useState(true);
-  const [authenticated, setAuthenticated] = useState(false);
-  const [adminUser, setAdminUser] = useState("");
-  const [csrfToken, setCsrfToken] = useState("");
+interface AdminDashboardProps {
+  adminUser: string;
+  csrfToken: string;
+}
 
-  // Login form state
-  const [loginUsername, setLoginUsername] = useState("");
-  const [loginPassword, setLoginPassword] = useState("");
-  const [loginError, setLoginError] = useState("");
-  const [loginLoading, setLoginLoading] = useState(false);
-
-  // Data
+export default function AdminDashboard({ adminUser, csrfToken }: AdminDashboardProps) {
   const [users, setUsers] = useState<UserItem[]>([]);
   const [rooms, setRooms] = useState<RoomItem[]>([]);
   const [activeTab, setActiveTab] = useState<"pair" | "users" | "rooms">("pair");
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
 
-  // Quick Pair form
   const [pairRoomId, setPairRoomId] = useState("");
   const [pairRoomName, setPairRoomName] = useState("");
   const [u1Username, setU1Username] = useState("");
@@ -62,7 +54,6 @@ export default function AdminPage() {
   } | null>(null);
   const [pairSubmitting, setPairSubmitting] = useState(false);
 
-  // Single User Form
   const [showUserModal, setShowUserModal] = useState(false);
   const [newUserId, setNewUserId] = useState("");
   const [newUserPassword, setNewUserPassword] = useState("");
@@ -73,7 +64,6 @@ export default function AdminPage() {
   const [newUserThemeGate, setNewUserThemeGate] = useState(false);
   const [newUserSubmitting, setNewUserSubmitting] = useState(false);
 
-  // New Room Form
   const [showRoomModal, setShowRoomModal] = useState(false);
   const [newRoomId, setNewRoomId] = useState("");
   const [newRoomName, setNewRoomName] = useState("");
@@ -85,28 +75,13 @@ export default function AdminPage() {
     setTimeout(() => setToast(null), 4000);
   };
 
-  const checkSession = async () => {
-    try {
-      const res = await fetch("/api/admin/session", { credentials: "same-origin" });
-      const data = await res.json();
-      if (data.authenticated) {
-        setAuthenticated(true);
-        setAdminUser(data.username || "admin");
-        setCsrfToken(data.csrfToken || "");
-        loadData();
-      } else {
-        setAuthenticated(false);
-      }
-    } catch {
-      setAuthenticated(false);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const loadData = async () => {
     try {
       const res = await fetch("/api/admin/users", { credentials: "same-origin" });
+      if (res.status === 401) {
+        window.location.replace("/admin");
+        return;
+      }
       if (res.ok) {
         const data = await res.json();
         setUsers(data.users || []);
@@ -116,40 +91,16 @@ export default function AdminPage() {
   };
 
   useEffect(() => {
-    checkSession();
+    void loadData();
   }, []);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoginError("");
-    setLoginLoading(true);
-    try {
-      const res = await fetch("/api/admin/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ username: loginUsername, password: loginPassword }),
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setAuthenticated(true);
-        setAdminUser(data.username);
-        setCsrfToken(data.csrfToken || "");
-        loadData();
-      } else {
-        setLoginError(data.error || "Login failed");
-      }
-    } catch {
-      setLoginError("Network error. Try again.");
-    } finally {
-      setLoginLoading(false);
-    }
-  };
-
   const handleLogout = async () => {
-    await fetch("/api/admin/logout", { method: "POST", credentials: "same-origin" });
-    setAuthenticated(false);
-    setAdminUser("");
+    await fetch("/api/admin/logout", {
+      method: "POST",
+      headers: { "X-CSRF-Token": csrfToken },
+      credentials: "same-origin",
+    });
+    window.location.replace("/admin");
   };
 
   const handleCreatePair = async (e: React.FormEvent) => {
@@ -162,7 +113,7 @@ export default function AdminPage() {
     try {
       const res = await fetch("/api/admin/pair", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
         credentials: "same-origin",
         body: JSON.stringify({
           room: { id: pairRoomId, name: pairRoomName || pairRoomId },
@@ -195,7 +146,7 @@ export default function AdminPage() {
     try {
       const res = await fetch("/api/admin/users", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
         credentials: "same-origin",
         body: JSON.stringify({
           id: newUserId,
@@ -231,7 +182,7 @@ export default function AdminPage() {
     try {
       const res = await fetch("/api/admin/users", {
         method: "DELETE",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
         credentials: "same-origin",
         body: JSON.stringify({ id }),
       });
@@ -256,7 +207,7 @@ export default function AdminPage() {
     try {
       const res = await fetch("/api/admin/rooms", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
         credentials: "same-origin",
         body: JSON.stringify({ id: newRoomId, name: newRoomName || newRoomId, description: newRoomDesc }),
       });
@@ -283,7 +234,7 @@ export default function AdminPage() {
     try {
       const res = await fetch("/api/admin/rooms", {
         method: "DELETE",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
         credentials: "same-origin",
         body: JSON.stringify({ id }),
       });
@@ -296,78 +247,6 @@ export default function AdminPage() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-[#0a0a0c] text-gray-400">
-        <div className="flex items-center space-x-3">
-          <div className="h-5 w-5 animate-spin rounded-full border-2 border-purple-500 border-t-transparent" />
-          <span>Loading Admin Console...</span>
-        </div>
-      </div>
-    );
-  }
-
-  // Admin Login Screen
-  if (!authenticated) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#070709] p-4 text-white">
-        <div className="w-full max-w-md rounded-2xl border border-purple-500/20 bg-[#111116]/90 p-8 shadow-2xl backdrop-blur-xl">
-          <div className="mb-6 text-center">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 shadow-lg shadow-purple-600/30">
-              <svg className="h-7 w-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-              </svg>
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight">Admin Console</h1>
-            <p className="mt-1 text-sm text-gray-400">Seranex Secure Chatroom Manager</p>
-          </div>
-
-          <form onSubmit={handleLogin} className="space-y-4">
-            {loginError && (
-              <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-center text-sm text-red-400">
-                {loginError}
-              </div>
-            )}
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400">Admin Username</label>
-              <input
-                type="text"
-                value={loginUsername}
-                onChange={(e) => setLoginUsername(e.target.value)}
-                placeholder="admin or c"
-                required
-                className="mt-1 w-full rounded-xl border border-gray-800 bg-[#18181f] px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:border-purple-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400">Admin Password</label>
-              <input
-                type="password"
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                placeholder="••••••••"
-                required
-                className="mt-1 w-full rounded-xl border border-gray-800 bg-[#18181f] px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:border-purple-500 focus:outline-none"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={loginLoading}
-              className="mt-2 w-full rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 py-3 text-sm font-semibold text-white shadow-lg shadow-purple-600/25 transition hover:brightness-110 disabled:opacity-50"
-            >
-              {loginLoading ? "Authorizing..." : "Authorize Admin Access"}
-            </button>
-          </form>
-
-          <div className="mt-6 text-center">
-            <a href="/" className="text-xs text-purple-400 hover:underline">
-              ← Return to Chat App
-            </a>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   // Authenticated Admin Dashboard
   return (
@@ -395,7 +274,7 @@ export default function AdminPage() {
               </svg>
             </div>
             <div>
-              <h1 className="text-base font-bold text-white">Seranex Admin Center</h1>
+              <h1 className="text-base font-bold text-white">Admin Center</h1>
               <p className="text-xs text-gray-400">Authenticated as <span className="font-semibold text-purple-400">{adminUser}</span></p>
             </div>
           </div>
@@ -437,7 +316,7 @@ export default function AdminPage() {
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
               <span>Hardened Active</span>
             </div>
-            <div className="mt-1 text-xs text-gray-400">Salted Scrypt • Anti-Inspect Trap</div>
+            <div className="mt-1 text-xs text-gray-400">Server-Side Auth • Scrypt</div>
           </div>
         </div>
 
@@ -684,7 +563,7 @@ export default function AdminPage() {
                     <th className="px-4 py-3">Partner</th>
                     <th className="px-4 py-3">Room</th>
                     <th className="px-4 py-3">Disguised</th>
-                    <th className="px-4 py-3">ThemeGate</th>
+                    <th className="px-4 py-3">Gate</th>
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
@@ -705,7 +584,7 @@ export default function AdminPage() {
                         {u.isDisguised ? <span className="text-emerald-400">Yes (Library)</span> : <span className="text-gray-500">No</span>}
                       </td>
                       <td className="px-4 py-3">
-                        {u.requiresThemeGate ? <span className="text-purple-400">Purple Hold</span> : <span className="text-gray-500">None</span>}
+                        {u.requiresThemeGate ? <span className="text-purple-400">Secondary Gate</span> : <span className="text-gray-500">None</span>}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <button
@@ -852,7 +731,7 @@ export default function AdminPage() {
                     onChange={(e) => setNewUserThemeGate(e.target.checked)}
                     className="rounded border-gray-700 bg-[#0d0d12] text-purple-600"
                   />
-                  <span>Require ThemeGate (Purple Hold)</span>
+                  <span>Require Secondary Gate</span>
                 </label>
               </div>
 

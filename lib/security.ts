@@ -306,6 +306,38 @@ export function verifyCsrfHeader(request: Request, session: SessionPayload): boo
   return timingSafeEqualString(token, session.csrf);
 }
 
+export function verifyAdminCsrfHeader(request: Request, session: AdminSessionPayload): boolean {
+  const token = request.headers.get("x-csrf-token");
+  if (!token) return false;
+  return timingSafeEqualString(token, session.csrf);
+}
+
+export function signShortToken(data: Record<string, unknown>, ttlSeconds: number): string {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = { ...data, exp: now + ttlSeconds };
+  const body = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const sig = crypto.createHmac("sha256", getSessionSecret()).update(body).digest("base64url");
+  return `${body}.${sig}`;
+}
+
+export function verifyShortToken<T extends Record<string, unknown>>(token: string | undefined | null): T | null {
+  if (!token || typeof token !== "string") return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [body, sig] = parts;
+  if (!body || !sig) return null;
+  try {
+    const expectedSig = crypto.createHmac("sha256", getSessionSecret()).update(body).digest("base64url");
+    if (!timingSafeEqualString(sig, expectedSig)) return null;
+    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as T & { exp?: number };
+    const now = Math.floor(Date.now() / 1000);
+    if (!payload.exp || payload.exp < now) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
 export function rateLimit(
   key: string,
   options: { maxAttempts: number; windowMs: number; lockoutMs?: number }

@@ -1,17 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import type { SessionStage, UserProfile } from "./types";
 
-interface LoginViewProps {
-  onAuthenticated: (data: {
-    stage: SessionStage;
-    csrfToken: string;
-    profile: UserProfile;
-  }) => void;
-}
-
-export default function LoginView({ onAuthenticated }: LoginViewProps) {
+export default function LoginView() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -40,11 +31,8 @@ export default function LoginView({ onAuthenticated }: LoginViewProps) {
 
       setUsername("");
       setPassword("");
-      onAuthenticated({
-        stage: data.stage as SessionStage,
-        csrfToken: String(data.csrfToken || ""),
-        profile: data.profile as UserProfile,
-      });
+      // Reload from server so only the verified stage is rendered server-side
+      window.location.replace("/");
     } catch {
       setError("Connection error. Please try again.");
     } finally {

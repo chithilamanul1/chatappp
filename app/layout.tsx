@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import SecurityGuard from "@/components/SecurityGuard";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -24,7 +25,6 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Free E-Book Library",
     description: "Download free PDF textbooks, study guides, and e-books.",
-    url: "https://chatappp-eight.vercel.app",
     siteName: "E-Book Library",
     type: "website",
   },
@@ -71,7 +71,10 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="bg-[#0d0d0f] overscroll-none select-none">{children}</body>
+      <body className="bg-[#0d0d0f] overscroll-none select-none">
+        <SecurityGuard />
+        {children}
+      </body>
     </html>
   );
 }

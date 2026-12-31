@@ -10,6 +10,7 @@ const cspDirectives = [
   "media-src 'self' blob:",
   "font-src 'self' data:",
   "connect-src 'self'",
+  "frame-src 'self' https://openlibrary.org",
   "worker-src 'self'",
   "manifest-src 'self'",
   "object-src 'none'",

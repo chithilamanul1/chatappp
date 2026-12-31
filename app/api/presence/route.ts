@@ -1,5 +1,5 @@
 import { getUserConfig } from "@/lib/auth-config";
-import { sendServerDiscordAlert, sendServerPushToPartner } from "@/lib/notifications";
+import { getClientNotificationNotice, sendServerDiscordAlert, sendServerPushToPartner } from "@/lib/notifications";
 import {
   checkSameOrigin,
   getClientIp,
@@ -74,6 +74,7 @@ export async function POST(request: Request) {
         typing: partner.typing,
         ip: user.canSeePartnerMeta ? partner.ip : null,
       },
+      notice: getClientNotificationNotice(),
       signals,
     });
   } catch {

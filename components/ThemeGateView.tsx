@@ -1,15 +1,9 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import type { SessionStage, UserProfile } from "./types";
 
 interface ThemeGateViewProps {
   csrfToken: string;
-  onStageChange: (data: {
-    stage: SessionStage;
-    csrfToken: string;
-    profile: UserProfile;
-  }) => void;
 }
 
 const THEME_COLORS = [
@@ -21,14 +15,35 @@ const THEME_COLORS = [
   { name: "Dark", color: "bg-gray-800 shadow-lg" },
 ];
 
-export default function ThemeGateView({ csrfToken, onStageChange }: ThemeGateViewProps) {
-  const pressStartRef = useRef<{ color: string; at: number } | null>(null);
+export default function ThemeGateView({ csrfToken }: ThemeGateViewProps) {
+  const activeColorRef = useRef<string | null>(null);
+  const startPromiseRef = useRef<Promise<unknown> | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const submitChoice = async (color: string, holdMs: number) => {
+  const handlePointerDown = (colorName: string) => {
     if (busy) return;
+    activeColorRef.current = colorName;
+    // Record press start time on the server so hold duration cannot be forged client-side
+    startPromiseRef.current = fetch("/api/auth/verify-stage", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": csrfToken,
+      },
+      credentials: "same-origin",
+      body: JSON.stringify({ action: "start" }),
+    }).catch(() => {});
+  };
+
+  const handlePointerUp = async (colorName: string) => {
+    if (busy || activeColorRef.current !== colorName) return;
+    activeColorRef.current = null;
     setBusy(true);
     try {
+      if (startPromiseRef.current) {
+        await startPromiseRef.current;
+        startPromiseRef.current = null;
+      }
       const res = await fetch("/api/auth/verify-stage", {
         method: "POST",
         headers: {
@@ -36,34 +51,18 @@ export default function ThemeGateView({ csrfToken, onStageChange }: ThemeGateVie
           "X-CSRF-Token": csrfToken,
         },
         credentials: "same-origin",
-        body: JSON.stringify({ color, holdMs: Math.round(holdMs) }),
+        body: JSON.stringify({ color: colorName }),
       });
       if (!res.ok) return;
-      const data = await res.json();
-      onStageChange({
-        stage: data.stage as SessionStage,
-        csrfToken: String(data.csrfToken || csrfToken),
-        profile: data.profile as UserProfile,
-      });
+      window.location.replace("/");
     } finally {
       setBusy(false);
     }
   };
 
-  const handlePointerDown = (colorName: string, e: React.PointerEvent<HTMLButtonElement>) => {
-    pressStartRef.current = { color: colorName, at: e.timeStamp };
-  };
-
-  const handlePointerUp = (colorName: string, e: React.PointerEvent<HTMLButtonElement>) => {
-    const start = pressStartRef.current;
-    pressStartRef.current = null;
-    if (!start || start.color !== colorName) return;
-    const holdMs = e.timeStamp - start.at;
-    void submitChoice(colorName, holdMs);
-  };
-
   const handlePointerCancel = () => {
-    pressStartRef.current = null;
+    activeColorRef.current = null;
+    startPromiseRef.current = null;
   };
 
   return (
@@ -77,8 +76,8 @@ export default function ThemeGateView({ csrfToken, onStageChange }: ThemeGateVie
             key={c.name}
             type="button"
             disabled={busy}
-            onPointerDown={(e) => handlePointerDown(c.name, e)}
-            onPointerUp={(e) => handlePointerUp(c.name, e)}
+            onPointerDown={() => handlePointerDown(c.name)}
+            onPointerUp={() => void handlePointerUp(c.name)}
             onPointerLeave={handlePointerCancel}
             onPointerCancel={handlePointerCancel}
             aria-label={c.name}

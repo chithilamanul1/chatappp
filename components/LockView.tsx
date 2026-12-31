@@ -1,18 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import type { SessionStage, UserProfile } from "./types";
 
 interface LockViewProps {
   csrfToken: string;
-  onUnlock: (data: {
-    stage: SessionStage;
-    csrfToken: string;
-    profile: UserProfile;
-  }) => void;
 }
 
-export default function LockView({ csrfToken, onUnlock }: LockViewProps) {
+export default function LockView({ csrfToken }: LockViewProps) {
   const [unlockPassword, setUnlockPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -41,11 +35,7 @@ export default function LockView({ csrfToken, onUnlock }: LockViewProps) {
       }
 
       setUnlockPassword("");
-      onUnlock({
-        stage: data.stage as SessionStage,
-        csrfToken: String(data.csrfToken || csrfToken),
-        profile: data.profile as UserProfile,
-      });
+      window.location.replace("/");
     } catch {
       setError("Connection error.");
     } finally {

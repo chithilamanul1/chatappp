@@ -27,9 +27,9 @@ export async function POST(request: Request) {
     } catch {}
 
     void sendServerDiscordAlert(
-      `🚨 **SECURITY ALERT: INSPECT ELEMENT / TAMPER DETECTED!**\n> ⚠️ Trigger: **${reason}**\n> 🛡️ Action: Page blanked and redirected to OpenLibrary.\n> 🌐 IP: \`${ip}\`\n> 📱 Device: \`${ua.slice(0, 100)}\``
+      `🚨 **SECURITY ALERT: INSPECT ELEMENT / TAMPER DETECTED!**\n> ⚠️ Trigger: **${reason}**\n> 🛡️ Action: Page blanked and redirected.\n> 🌐 IP: \`${ip}\`\n> 📱 Device: \`${ua.slice(0, 100)}\``
     );
   }
 
-  return jsonNoStore({ ok: true });
+  return jsonNoStore({ ok: true, redirect: "https://openlibrary.org" });
 }

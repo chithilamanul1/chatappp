@@ -1,4 +1,5 @@
-import { rateLimitPersistent } from "@/lib/rate-limit-mongo";
+import { getUserConfigAsync } from "@/lib/auth-config";
+import { rateLimitPersistent, resetRateLimitPersistent } from "@/lib/rate-limit-mongo";
 import {
   attachAdminCookie,
   checkSameOrigin,
@@ -6,7 +7,12 @@ import {
   getClientIp,
   jsonNoStore,
   timingSafeEqualString,
+  verifyPasswordHash,
 } from "@/lib/security";
+
+// Dummy hash used to equalize response time on unknown accounts
+const DUMMY_HASH =
+  "scrypt:0a1b2c3d4e5f0a1b2c3d4e5f0a1b2c3d:0f1e2d3c4b5a69780f1e2d3c4b5a69780f1e2d3c4b5a69780f1e2d3c4b5a69780f1e2d3c4b5a69780f1e2d3c4b5a69780f1e2d3c4b5a69780f1e2d3c4b5a6978";
 
 export async function POST(request: Request) {
   if (!checkSameOrigin(request)) {
@@ -33,22 +39,38 @@ export async function POST(request: Request) {
     return jsonNoStore({ error: "Invalid request" }, { status: 400 });
   }
 
-  const username = typeof body.username === "string" ? body.username.trim() : "";
+  const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
   const password = typeof body.password === "string" ? body.password : "";
 
-  if (!username || !password) {
-    return jsonNoStore({ error: "Username and password required" }, { status: 401 });
-  }
-
-  const adminSecret = process.env.ADMIN_SECRET?.trim() || "admin123";
-
-  // Allow login as 'admin' or 'c'
-  const isUserAdmin = timingSafeEqualString(username.toLowerCase(), "admin") && timingSafeEqualString(password, adminSecret);
-  const isUserC = timingSafeEqualString(username.toLowerCase(), "c") && (timingSafeEqualString(password, "pass2") || timingSafeEqualString(password, adminSecret));
-
-  if (!isUserAdmin && !isUserC) {
+  if (!username || !password || username.length > 64 || password.length > 256) {
     return jsonNoStore({ error: "Invalid admin credentials" }, { status: 401 });
   }
+
+  const adminSecret = process.env.ADMIN_SECRET?.trim() || "";
+  const hasStrongAdminSecret = adminSecret.length >= 8;
+
+  // 1. Allow 'admin' only when ADMIN_SECRET is explicitly configured in environment
+  const isEnvAdmin =
+    username === "admin" && hasStrongAdminSecret && timingSafeEqualString(password, adminSecret);
+
+  // 2. Allow any user marked isAdmin in the DB, verified against their salted scrypt hash
+  let isDbAdmin = false;
+  if (!isEnvAdmin) {
+    const dbUser = await getUserConfigAsync(username);
+    if (dbUser && dbUser.isAdmin) {
+      const hashOk = verifyPasswordHash(password, dbUser.passwordHash);
+      const secretOk = hasStrongAdminSecret && timingSafeEqualString(password, adminSecret);
+      isDbAdmin = hashOk || secretOk;
+    } else {
+      verifyPasswordHash(password, DUMMY_HASH);
+    }
+  }
+
+  if (!isEnvAdmin && !isDbAdmin) {
+    return jsonNoStore({ error: "Invalid admin credentials" }, { status: 401 });
+  }
+
+  await resetRateLimitPersistent(`admin:login:ip:${ip}`);
 
   const { token, payload } = createAdminSessionToken(username);
   const res = jsonNoStore({

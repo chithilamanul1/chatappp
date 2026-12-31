@@ -1,16 +1,16 @@
 {
-  "name": "Chat App",
-  "short_name": "Chat",
-  "description": "A secure chat application",
+  "name": "E-Book Library",
+  "short_name": "Library",
+  "description": "Browse and read free PDF textbooks, study guides, and e-books.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#0d0d0f",
+  "theme_color": "#0d0d0f",
   "icons": [
     {
-      "src": "/favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
     }
   ]
 }

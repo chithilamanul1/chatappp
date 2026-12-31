@@ -1,7 +1,7 @@
 import { getUserConfig } from "@/lib/auth-config";
 import { toClientMessage } from "@/lib/messages-helper";
 import { getMessagesCollection } from "@/lib/mongodb";
-import { sendServerPushToPartner } from "@/lib/notifications";
+import { getClientNotificationNotice, sendServerPushToPartner } from "@/lib/notifications";
 import {
   ALLOWED_STICKER_URLS,
   checkSameOrigin,
@@ -62,7 +62,7 @@ export async function GET(request: Request) {
 
     const canSeePartnerMeta = Boolean(user.canSeePartnerMeta);
     const messages = rows.map((row) => toClientMessage(row, user.id, canSeePartnerMeta));
-    return jsonNoStore({ messages });
+    return jsonNoStore({ messages, notice: getClientNotificationNotice() });
   } catch {
     return jsonNoStore({ error: "Service unavailable" }, { status: 503 });
   }

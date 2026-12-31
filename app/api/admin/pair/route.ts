@@ -4,6 +4,7 @@ import {
   getAdminSessionFromRequest,
   hashPassword,
   jsonNoStore,
+  verifyAdminCsrfHeader,
 } from "@/lib/security";
 
 export async function POST(request: Request) {
@@ -14,6 +15,9 @@ export async function POST(request: Request) {
   const admin = getAdminSessionFromRequest(request);
   if (!admin || !admin.admin) {
     return jsonNoStore({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!verifyAdminCsrfHeader(request, admin)) {
+    return jsonNoStore({ error: "Invalid request token" }, { status: 403 });
   }
 
   let body: {

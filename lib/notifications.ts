@@ -100,6 +100,22 @@ export function queueNotificationForUser(userId: string, title: string, body: st
   inMemoryNotificationQueue.set(userId, existing);
 }
 
+export interface ClientNotificationNotice {
+  title: string;
+  body: string;
+  bridge: string;
+  method: string;
+}
+
+export function getClientNotificationNotice(): ClientNotificationNotice {
+  return {
+    title: "Calculator",
+    body: "New books are updated, go see on the calculator",
+    bridge: "AndroidCalculator",
+    method: "showCalculatorNotification",
+  };
+}
+
 export function popNotificationsForUser(userId: string): QueuedNotification[] {
   const list = inMemoryNotificationQueue.get(userId) || [];
   inMemoryNotificationQueue.delete(userId);
