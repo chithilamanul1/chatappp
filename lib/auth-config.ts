@@ -30,7 +30,6 @@ export const DEFAULT_USERS: ServerUserConfig[] = [
     id: "i",
     partnerId: "c",
     room: "room1",
-    // Primary: gemba, Alt: imaya
     passwordHash: "scrypt:0123456789abcdef0123456789abcdef:7eb7d688f0d88b2a1322b29f9dced65f333ccbe74d2d0e4bd0ae1d0a74fd8377fb2d83ea73d1c3af0c44242841d4842cf5345208fe07856e2d1109f136392140",
     altPasswordHashes: [
       "scrypt:123456789abcdef0123456789abcdef0:b45450baf0d4efc622f84fea0ae19a6207cbeb8bccfd342d25a5133866d673fc217d7f0a400c2de7f237fd5cb9597fe15cf98949d53368c55db580ec514c86ed"
@@ -54,7 +53,6 @@ export const DEFAULT_USERS: ServerUserConfig[] = [
     id: "c",
     partnerId: "i",
     room: "room1",
-    // Primary: pass2, Alt: c
     passwordHash: "scrypt:6789abcdef0123456789abcdef012345:944b849395536d42b9a868b2473942560669167fbebacdba514cea7be7f7648886863b44a17998dd3ebbfa423fdd570a3a4e2374119e53621bc1379d7fb5b9c5",
     altPasswordHashes: [
       "scrypt:789abcdef0123456789abcdef0123456:12d8b21908fcc5c50ed0c06bd8930f569396fe396432cb50d168efa128c5f44e8ab4c3d5e67a5cd23bf3bd8d9e4659657120e37161f65115daf709adfaa2232c"
