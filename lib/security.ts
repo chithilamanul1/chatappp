@@ -20,6 +20,8 @@ const SCRYPT_KEYLEN = 64;
 
 const globalForSecurity = globalThis as unknown as {
   __devSessionSecret?: string;
+  __prodSessionSecret?: string;
+  __ephemeralMsgKey?: Buffer;
   __rateLimitMap?: Map<string, { count: number; resetAt: number; lockedUntil: number }>;
 };
 
@@ -33,9 +35,12 @@ function getSessionSecret(): Buffer {
     return crypto.createHash("sha256").update(configured).digest();
   }
   if (process.env.NODE_ENV === "production") {
-    // Stable persistent fallback in case Dokploy env var is missing, avoiding 500 crashes
-    const defaultSecret = "seranex-secure-prod-auth-secret-key-92837410293847561029";
-    return crypto.createHash("sha256").update(defaultSecret).digest();
+    // Never fall back to a hardcoded secret — generate an unpredictable random secret per process
+    if (!globalForSecurity.__prodSessionSecret) {
+      globalForSecurity.__prodSessionSecret = crypto.randomBytes(48).toString("hex");
+      console.error("[SECURITY] SESSION_SECRET env var is missing or <32 chars. Using random ephemeral secret (set SESSION_SECRET in Dokploy!).");
+    }
+    return crypto.createHash("sha256").update(globalForSecurity.__prodSessionSecret).digest();
   }
   if (!globalForSecurity.__devSessionSecret) {
     globalForSecurity.__devSessionSecret = crypto.randomBytes(32).toString("hex");
@@ -386,7 +391,14 @@ function getMessageEncryptionKey(): Buffer {
   const raw =
     process.env.MESSAGE_ENCRYPTION_KEY?.trim() ||
     process.env.SESSION_SECRET?.trim() ||
-    "seranex-secure-msg-enc-key-01928374651029384756";
+    "";
+  if (!raw) {
+    if (!globalForSecurity.__ephemeralMsgKey) {
+      globalForSecurity.__ephemeralMsgKey = crypto.randomBytes(32);
+      console.error("[SECURITY] MESSAGE_ENCRYPTION_KEY env var is missing. Using random ephemeral key (set MESSAGE_ENCRYPTION_KEY in Dokploy!).");
+    }
+    return globalForSecurity.__ephemeralMsgKey;
+  }
   if (/^[a-f0-9]{64}$/i.test(raw)) {
     return Buffer.from(raw, "hex");
   }
